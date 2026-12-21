@@ -12,6 +12,7 @@ from .models import (
     StudentGrade,
     StudentPOSnapshot,
     User,
+    normalize_score,
 )
 
 TWO_PLACES = Decimal('0.01')
@@ -45,9 +46,12 @@ class POCalculatorService:
     @staticmethod
     def calculate_lo_scores(student: User) -> Dict[int, Decimal]:
         """Adım 1: {learning_outcome_id: LO puanı}. Notu olmayan LO sözlükte yer almaz."""
-        grades = dict(
-            StudentGrade.objects.filter(student=student).values_list('assessment_id', 'score')
-        )
+        # Notlar 100'lük ölçeğe çevrilir: 20 üzerinden 15 alan öğrenci o değerlendirmede 75 almış sayılır
+        grades = {
+            assessment_id: normalize_score(score, max_score)
+            for assessment_id, score, max_score in StudentGrade.objects.filter(student=student)
+            .values_list('assessment_id', 'score', 'assessment__max_score')
+        }
         if not grades:
             return {}
 

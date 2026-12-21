@@ -7,7 +7,7 @@ silinince yalnızca etkilenen öğrencilerin PO snapshot'ları yeniden hesaplan�
 from django.db.models.signals import post_delete, post_save
 from django.dispatch import receiver
 
-from .models import Assessment_LO_Mapping, LO_PO_Mapping, StudentGrade, User
+from .models import Assessment, Assessment_LO_Mapping, LO_PO_Mapping, StudentGrade, User
 from .services import POCalculatorService
 
 
@@ -47,4 +47,14 @@ def recalculate_on_lo_po_mapping_change(sender, instance, raw=False, **kwargs):
         return
     POCalculatorService.recalculate_students(
         POCalculatorService.students_with_grades_for_lo(instance.learning_outcome_id)
+    )
+
+
+@receiver(post_save, sender=Assessment)
+def recalculate_on_max_score_change(sender, instance, created=False, raw=False, **kwargs):
+    """Tam puan değişirse (örn. 100 → 50) o değerlendirmeden notu olan öğrenciler yeniden hesaplanır."""
+    if raw or created:
+        return
+    POCalculatorService.recalculate_students(
+        POCalculatorService.students_with_grades_for_assessment(instance.pk)
     )
