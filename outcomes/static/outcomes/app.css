@@ -1,0 +1,49 @@
+/* Waffle 5.1 — sade, bağımlılıksız stil */
+:root {
+  --bg: #f6f7f9;
+  --card: #ffffff;
+  --text: #1f2933;
+  --muted: #6b7280;
+  --line: #e5e7eb;
+  --brand: #b45309;
+  --bar: #2563eb;
+  --bar-bg: #e0e7ff;
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); }
+a { color: var(--bar); }
+
+.topbar { display: flex; align-items: center; gap: 24px; padding: 12px 24px; background: var(--card); border-bottom: 1px solid var(--line); }
+.brand { font-weight: 700; color: var(--brand); text-decoration: none; }
+.brand span { font-weight: 400; color: var(--muted); margin-left: 6px; }
+.topbar nav { display: flex; gap: 16px; flex: 1; }
+.topbar nav a { text-decoration: none; color: var(--text); }
+.who { display: flex; align-items: center; gap: 12px; color: var(--muted); font-size: 14px; }
+.who form { margin: 0; }
+
+.container { max-width: 1040px; margin: 24px auto; padding: 0 16px; }
+h1 { margin: 0 0 6px; font-size: 26px; }
+h2 { margin: 0 0 12px; font-size: 18px; }
+.muted { color: var(--muted); }
+
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 20px; margin: 16px 0; }
+.card.login { max-width: 380px; margin: 60px auto; }
+
+table { width: 100%; border-collapse: collapse; }
+th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); font-size: 14px; }
+th { color: var(--muted); font-weight: 600; }
+.bar-col { width: 36%; }
+.bar-col b { margin-left: 8px; }
+.bar { display: inline-block; vertical-align: middle; width: calc(100% - 56px); height: 10px; background: var(--bar-bg); border-radius: 5px; overflow: hidden; }
+.bar span { display: block; height: 100%; background: var(--bar); }
+
+form label { display: block; margin: 12px 0 4px; font-size: 14px; }
+form input[type=text], form input[type=password] { width: 100%; padding: 9px 10px; border: 1px solid var(--line); border-radius: 6px; font-size: 15px; }
+button { font: inherit; cursor: pointer; }
+button.primary { margin-top: 16px; width: 100%; padding: 10px; border: 0; border-radius: 6px; background: var(--brand); color: #fff; }
+button.link { border: 0; background: none; color: var(--bar); padding: 0; }
+
+.alert { padding: 10px 12px; border-radius: 6px; margin-bottom: 12px; background: #eef2ff; }
+.alert-error { background: #fee2e2; color: #991b1b; }
+.alert-success { background: #dcfce7; color: #166534; }

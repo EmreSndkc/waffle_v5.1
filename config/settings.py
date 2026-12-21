@@ -68,6 +68,11 @@ WSGI_APPLICATION = "config.wsgi.application"
 # Rol alanı taşıyan özel kullanıcı modeli (outcomes.models.User)
 AUTH_USER_MODEL = "outcomes.User"
 
+# Giriş / çıkış: giriş yapan kullanıcı "home" üzerinden rolüne ait panele yönlendirilir
+LOGIN_URL = "login"
+LOGIN_REDIRECT_URL = "home"
+LOGOUT_REDIRECT_URL = "login"
+
 # ------------------------------------------------------------------------------
 # Veritabanı: POSTGRES_DB tanımlıysa PostgreSQL, değilse SQLite
 # ------------------------------------------------------------------------------
