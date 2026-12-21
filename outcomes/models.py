@@ -1,9 +1,17 @@
 from decimal import Decimal
 
 from django.contrib.auth.models import AbstractUser
+from django.core.exceptions import ValidationError
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 from django.db.models import Q
+
+HUNDRED = Decimal('100')
+
+
+def normalize_score(score, max_score) -> Decimal:
+    """Ham notu 100'lük ölçeğe çevirir: score × 100 ÷ max_score."""
+    return Decimal(score) * HUNDRED / Decimal(max_score)
 
 
 # ==============================================================================
@@ -149,12 +157,19 @@ class Assessment(models.Model):
     """
     course = models.ForeignKey(Course, on_delete=models.CASCADE, related_name='assessments')
     name = models.CharField(max_length=100)  # Örn: Midterm, Project
-    max_score = models.DecimalField(max_digits=5, decimal_places=2, default=Decimal('100.0'))
+    max_score = models.DecimalField(
+        max_digits=5,
+        decimal_places=2,
+        default=Decimal('100.0'),
+        validators=[MinValueValidator(Decimal('0.01')), MaxValueValidator(Decimal('100.00'))],
+        help_text="Değerlendirmenin tam puanı (örn. 20 üzerinden quiz için 20). Notlar hesaplamada 100'lük ölçeğe çevrilir.",
+    )
 
     class Meta:
         ordering = ['course', 'id']
         constraints = [
             models.UniqueConstraint(fields=['course', 'name'], name='uniq_assessment_course_name'),
+            models.CheckConstraint(check=Q(max_score__gt=0) & Q(max_score__lte=100), name='assessment_max_score_0_100'),
         ]
 
     def __str__(self):
@@ -206,6 +221,18 @@ class StudentGrade(models.Model):
         validators=[MinValueValidator(Decimal('0.00')), MaxValueValidator(Decimal('100.00'))]
     )
     updated_at = models.DateTimeField(auto_now=True)
+
+    def clean(self):
+        super().clean()
+        if self.score is not None and self.assessment_id and self.score > self.assessment.max_score:
+            raise ValidationError({
+                'score': f"Not, değerlendirmenin tam puanını ({self.assessment.max_score}) aşamaz."
+            })
+
+    @property
+    def normalized_score(self) -> Decimal:
+        """Notun 100'lük ölçekteki karşılığı (örn. 20 üzerinden 15 → 75)."""
+        return normalize_score(self.score, self.assessment.max_score)
 
     class Meta:
         constraints = [
