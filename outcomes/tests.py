@@ -155,3 +155,37 @@ class WeightValidationTests(InstructorExampleMixin, TestCase):
             mapping = LO_PO_Mapping(learning_outcome=self.lo1, program_outcome=self.po3, weight=bad)
             with self.assertRaises(ValidationError):
                 mapping.full_clean()
+
+
+class MaxScoreNormalizationTests(InstructorExampleMixin, TestCase):
+    """Tam puanı 100 olmayan değerlendirmeler 100'lük ölçeğe çevrilir."""
+
+    def test_grade_out_of_50_is_normalized(self):
+        # Proje 50 üzerinden: 40/50 = 80 → hocanın örneğiyle aynı sonuç çıkmalı
+        self.project.max_score = Decimal('50')
+        self.project.save()
+        StudentGrade.objects.create(student=self.student, assessment=self.midterm, score=90)
+        StudentGrade.objects.create(student=self.student, assessment=self.project, score=40)
+        self.assertEqual(one_place(self.snapshot(self.po1)), Decimal('85.0'))
+        self.assertEqual(one_place(self.snapshot(self.po2)), Decimal('82.9'))
+
+    def test_grade_above_max_score_is_rejected(self):
+        self.project.max_score = Decimal('50')
+        self.project.save()
+        with self.assertRaises(ValidationError):
+            POCalculatorService.save_grade(self.student, self.project, 45.5 + 10)
+
+    def test_changing_max_score_recalculates(self):
+        self.enter_example_grades()  # Project 80/100
+        self.project.max_score = Decimal('80')  # artık 80/80 = 100
+        self.project.save()
+        # LO1 = 0.6×90 + 0.4×100 = 94; LO2 = (0.4×90 + 1.0×100)/1.4 = 97.14
+        # PO1 = (2×94 + 97.14)/3 = 95.05
+        self.assertEqual(self.snapshot(self.po1), Decimal('95.05'))
+        self.assertEqual(self.snapshot(self.po2), Decimal('97.14'))
+
+    def test_max_score_must_be_positive_and_at_most_100(self):
+        for bad in (Decimal('0'), Decimal('150')):
+            self.project.max_score = bad
+            with self.assertRaises(ValidationError):
+                self.project.full_clean()
