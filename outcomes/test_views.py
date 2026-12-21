@@ -1,0 +1,118 @@
+"""Giriş, rol bazlı yönlendirme ve yetki testleri (seed_demo verisiyle)."""
+from django.core.management import call_command
+from django.test import TestCase
+from django.urls import reverse
+
+from .models import Course, StudentGrade
+
+PASSWORD = 'test-pass-2026'
+
+
+class SeededTestCase(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        call_command('seed_demo', password=PASSWORD, stdout=open('/dev/null', 'w'))
+
+    def login(self, username):
+        self.assertTrue(self.client.login(username=username, password=PASSWORD))
+
+
+class LoginRedirectTests(SeededTestCase):
+    def test_anonymous_user_is_sent_to_login(self):
+        response = self.client.get(reverse('home'))
+        self.assertRedirects(response, f"{reverse('login')}?next=/")
+
+    def test_login_page_renders(self):
+        self.assertContains(self.client.get(reverse('login')), 'Giriş yap')
+
+    def test_each_role_lands_on_its_own_dashboard(self):
+        cases = {
+            'elif': 'student_dashboard',
+            'hoca.yazilim': 'instructor_dashboard',
+            'baskan': 'department_dashboard',
+        }
+        for username, url_name in cases.items():
+            with self.subTest(username=username):
+                self.login(username)
+                self.assertRedirects(self.client.get(reverse('home')), reverse(url_name))
+                self.client.logout()
+
+    def test_admin_lands_on_admin_panel(self):
+        self.login('admin')
+        self.assertRedirects(self.client.get(reverse('home')), reverse('admin:index'))
+
+    def test_logout_requires_post_and_returns_to_login(self):
+        self.login('elif')
+        self.assertRedirects(self.client.post(reverse('logout')), reverse('login'))
+        self.assertRedirects(self.client.get(reverse('student_dashboard')),
+                             f"{reverse('login')}?next={reverse('student_dashboard')}")
+
+
+class RoleAccessTests(SeededTestCase):
+    def test_student_cannot_open_other_dashboards(self):
+        self.login('elif')
+        for url_name in ('instructor_dashboard', 'department_dashboard'):
+            with self.subTest(url_name=url_name):
+                self.assertEqual(self.client.get(reverse(url_name)).status_code, 403)
+
+    def test_instructor_cannot_open_department_dashboard(self):
+        self.login('hoca.yazilim')
+        self.assertEqual(self.client.get(reverse('department_dashboard')).status_code, 403)
+
+    def test_student_cannot_enter_admin(self):
+        self.login('elif')
+        response = self.client.get(reverse('admin:index'))
+        self.assertEqual(response.status_code, 302)  # admin giriş sayfasına yollar
+
+
+class DashboardContentTests(SeededTestCase):
+    def test_student_sees_own_po_scores_from_instructor_example(self):
+        self.login('elif')
+        response = self.client.get(reverse('student_dashboard'))
+        # Hocanın örneği: PO1 = 85.0, PO2 = 82.9 (Türkçe yerel ayarda ondalık virgül)
+        self.assertContains(response, '85,0')
+        self.assertContains(response, '82,9')
+        self.assertContains(response, 'veri yok')  # PO3..PO11
+
+    def test_student_sees_only_own_grades(self):
+        self.login('elif')
+        grades = list(self.client.get(reverse('student_dashboard')).context['grades'])
+        self.assertTrue(grades)
+        self.assertTrue(all(g.student.username == 'elif' for g in grades))
+
+    def test_instructor_sees_only_own_courses(self):
+        self.login('hoca.yazilim')
+        courses = list(self.client.get(reverse('instructor_dashboard')).context['courses'])
+        self.assertEqual([c.code for c in courses], ['CSE 311'])
+
+    def test_department_head_sees_all_courses(self):
+        self.login('baskan')
+        response = self.client.get(reverse('department_dashboard'))
+        self.assertEqual(len(response.context['courses']), Course.objects.count())
+        self.assertEqual(len(response.context['po_summary']), 11)
+
+
+class InstructorAdminScopeTests(SeededTestCase):
+    """Admin panelinde hoca yalnızca kendi dersinin kayıtlarını görür."""
+
+    def test_course_list_is_scoped(self):
+        self.login('hoca.yazilim')
+        response = self.client.get(reverse('admin:outcomes_course_changelist'))
+        self.assertEqual([c.code for c in response.context['cl'].queryset], ['CSE 311'])
+
+    def test_grade_list_is_scoped(self):
+        self.login('hoca.yazilim')
+        response = self.client.get(reverse('admin:outcomes_studentgrade_changelist'))
+        codes = {g.assessment.course.code for g in response.context['cl'].queryset}
+        self.assertEqual(codes, {'CSE 311'})
+
+    def test_other_courses_grade_cannot_be_opened(self):
+        other = StudentGrade.objects.filter(assessment__course__code='CSE 321').first()
+        self.login('hoca.yazilim')
+        response = self.client.get(reverse('admin:outcomes_studentgrade_change', args=[other.pk]))
+        self.assertNotEqual(response.status_code, 200)
+
+    def test_department_head_sees_every_course(self):
+        self.login('baskan')
+        response = self.client.get(reverse('admin:outcomes_course_changelist'))
+        self.assertEqual(response.context['cl'].queryset.count(), Course.objects.count())

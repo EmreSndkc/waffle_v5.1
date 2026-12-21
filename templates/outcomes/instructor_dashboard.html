@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Derslerim{% endblock %}
+{% block content %}
+<h1>Derslerim</h1>
+<p class="muted">Yalnızca size atanmış dersler listelenir.</p>
+
+<section class="card">
+  <table>
+    <thead><tr><th>Ders</th><th>Dönem</th><th>Öğrenci</th><th>Değerlendirme</th><th>Girilen not</th></tr></thead>
+    <tbody>
+    {% for c in courses %}
+      <tr>
+        <td><strong>{{ c.code }}</strong> {{ c.title }}</td>
+        <td>{{ c.term }}</td>
+        <td>{{ c.student_count }}</td>
+        <td>{{ c.assessment_count }}</td>
+        <td>{{ c.grade_count }} / {{ c.expected_grades }}</td>
+      </tr>
+    {% empty %}
+      <tr><td colspan="5" class="muted">Size atanmış ders yok.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endblock %}
