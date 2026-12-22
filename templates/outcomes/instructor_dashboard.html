@@ -17,6 +17,7 @@
         <td>{{ c.grade_count }} / {{ c.expected_grades }}</td>
         <td class="actions">
           <a href="{% url 'grade_entry' c.pk %}">Not gir</a>
+          <a href="{% url 'lo_po_matrix' c.pk %}">LO→PO matrisi</a>
         </td>
       </tr>
     {% empty %}

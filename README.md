@@ -94,6 +94,10 @@ CSV sütunları: `username, assessment, score`. Sayfadaki şablon, dersin öğre
 
 Kayıt tek transaction'dır: önce bütün girdiler doğrulanır, tek bir hata varsa hiçbir not yazılmaz ve hatalar satır numarasıyla listelenir. PO puanları etkilenen her öğrenci için bir kez yeniden hesaplanır.
 
+## LO→PO matrisi
+
+**Derslerim → LO→PO matrisi** sayfasında her Learning Outcome'ın 11 PO'ya katkısı 0–5 arası seçilir (0 = katkı yok). Kaydedince dersten notu olan öğrencilerin PO puanları güncellenir.
+
 ## Testler
 
 ```bash
@@ -106,7 +110,7 @@ GitHub Actions aynı testleri her push ve PR'da SQLite ve PostgreSQL üzerinde �
 
 `main` (demo edilebilir) ← `develop` ← `feature/<kısa-ad>`. Conventional commits (`feat:`, `fix:`, `docs:`, `test:`, `chore:`).
 
-## Ekip — Waffle 5.1 fast (high)
+## Ekip — Waffle 5.1
 
 | Üye | Kod | Diyagram |
 |---|---|---|
