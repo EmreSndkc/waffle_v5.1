@@ -8,6 +8,8 @@ konsol e-postası ile çalışır; böylece demo için ek kurulum gerekmez.
 import os
 from pathlib import Path
 
+from django.core.exceptions import ImproperlyConfigured
+
 BASE_DIR = Path(__file__).resolve().parent.parent
 
 
@@ -18,8 +20,10 @@ def env_bool(name: str, default: bool = False) -> bool:
 # ------------------------------------------------------------------------------
 # Güvenlik
 # ------------------------------------------------------------------------------
-SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY", "dev-only-insecure-key-change-me")
 DEBUG = env_bool("DJANGO_DEBUG", True)
+SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY") or ("dev-only-insecure-key-change-me" if DEBUG else None)
+if SECRET_KEY is None:
+    raise ImproperlyConfigured("DJANGO_DEBUG=false iken DJANGO_SECRET_KEY zorunludur.")
 ALLOWED_HOSTS = [h for h in os.environ.get("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1").split(",") if h]
 
 # ------------------------------------------------------------------------------
@@ -37,6 +41,7 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
+    "outcomes.replication.ReplicationMiddleware",  # SessionMiddleware'den önce olmalı
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
@@ -44,6 +49,10 @@ MIDDLEWARE = [
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
+
+if not DEBUG:
+    # CSS/JS'i gunicorn'dan sunar, ayrı nginx gerekmez (geliştirmede runserver zaten sunuyor)
+    MIDDLEWARE.insert(1, "whitenoise.middleware.WhiteNoiseMiddleware")
 
 ROOT_URLCONF = "config.urls"
 
@@ -77,6 +86,8 @@ LOGOUT_REDIRECT_URL = "login"
 # Veritabanı: POSTGRES_DB tanımlıysa PostgreSQL, değilse SQLite
 # ------------------------------------------------------------------------------
 if os.environ.get("POSTGRES_DB"):
+    from django.db.backends.postgresql.psycopg_any import IsolationLevel
+
     DATABASES = {
         "default": {
             "ENGINE": "django.db.backends.postgresql",
@@ -89,8 +100,31 @@ if os.environ.get("POSTGRES_DB"):
             # ya birlikte yazılır ya hiç yazılmaz.
             "ATOMIC_REQUESTS": True,
             "CONN_MAX_AGE": 60,
+            # Sunucu yeniden başlarsa ölü bağlantı kullanılmaz, yenisi açılır
+            "CONN_HEALTH_CHECKS": True,
+            "OPTIONS": {
+                # Lost update, satır kilidiyle (SELECT ... FOR UPDATE) önlenir; bkz. services.py
+                "isolation_level": IsolationLevel.READ_COMMITTED,
+                "connect_timeout": 3,
+            },
         }
     }
+
+    # Okuma replikası (isteğe bağlı): paneller buradan okunur, bkz. outcomes/replication.py
+    if os.environ.get("POSTGRES_REPLICA_HOST"):
+        DATABASES["replica"] = {
+            **DATABASES["default"],
+            "HOST": os.environ["POSTGRES_REPLICA_HOST"],
+            "PORT": os.environ.get("POSTGRES_REPLICA_PORT", "5432"),
+            "ATOMIC_REQUESTS": False,
+            "OPTIONS": {
+                # Bir raporun bütün sorguları veritabanının aynı anını görür
+                "isolation_level": IsolationLevel.REPEATABLE_READ,
+                "connect_timeout": 3,
+            },
+            "TEST": {"MIRROR": "default"},
+        }
+        DATABASE_ROUTERS = ["outcomes.replication.PrimaryReplicaRouter"]
 else:
     DATABASES = {
         "default": {
@@ -109,7 +143,8 @@ if os.environ.get("REDIS_URL"):
             "BACKEND": "django.core.cache.backends.redis.RedisCache",
             "LOCATION": os.environ["REDIS_URL"],
             "KEY_PREFIX": "waffle",
-            "TIMEOUT": 300,
+            "TIMEOUT": 60,
+            "OPTIONS": {"socket_connect_timeout": 1, "socket_timeout": 1},
         }
     }
 else:
@@ -117,6 +152,7 @@ else:
         "default": {
             "BACKEND": "django.core.cache.backends.locmem.LocMemCache",
             "LOCATION": "waffle-locmem",
+            "TIMEOUT": 60,
         }
     }
 
