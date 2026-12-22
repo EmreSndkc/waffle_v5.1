@@ -44,7 +44,7 @@ python manage.py createsuperuser
 python manage.py runserver
 ```
 
-Yönetim paneli: http://127.0.0.1:8000/admin/
+Uygulama: http://127.0.0.1:8000/ (giriş yapınca rolünüzün paneli açılır) · Yönetim paneli: http://127.0.0.1:8000/admin/
 
 ### PostgreSQL ile
 
@@ -86,11 +86,21 @@ Parola: `outcomes/management/commands/seed_demo.py` içindeki `DEMO_PASSWORD` (y
 
 `elif` hocanın örneğindeki öğrencidir (Midterm 90, Project 80): PO1 = 84.95 ≈ 85.0, PO2 = 82.86 ≈ 82.9, diğer PO'lar NULL (veri yok).
 
+## Not girişi
+
+Öğretim üyesi **Derslerim → Not gir** sayfasında notları tablodan ya da CSV ile girer.
+
+CSV sütunları: `username, assessment, score`. Sayfadaki şablon, dersin öğrencileri ve değerlendirmeleriyle dolu gelir; Türkçe Excel'in kaydettiği CSV (`;` ayırıcı, `85,5`) de kabul edilir.
+
+Kayıt tek transaction'dır: önce bütün girdiler doğrulanır, tek bir hata varsa hiçbir not yazılmaz ve hatalar satır numarasıyla listelenir. PO puanları etkilenen her öğrenci için bir kez yeniden hesaplanır.
+
 ## Testler
 
 ```bash
 python manage.py test
 ```
+
+GitHub Actions aynı testleri her push ve PR'da SQLite ve PostgreSQL üzerinde çalıştırır (`.github/workflows/ci.yml`).
 
 ## Git düzeni
 
