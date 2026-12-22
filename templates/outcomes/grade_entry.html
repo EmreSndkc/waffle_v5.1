@@ -8,6 +8,7 @@
   <p class="muted">Boş hücre "not yok" demektir, 0 sayılmaz. Bir hücre bile hatalıysa hiçbir not kaydedilmez.</p>
   <form method="post" data-unsaved>
     {% csrf_token %}
+    {% if rows|length > 15 %}<p style="margin-bottom:16px"><input type="search" data-filter=".grades tbody tr" placeholder="Öğrenci ara" aria-label="Tabloda öğrenci ara"> <span class="muted small">{{ rows|length }} öğrenci</span></p>{% endif %}
     <div class="scroll"><table class="grades">
       <thead><tr><th>Öğrenci</th>{% for a in assessments %}<th class="g num">{{ a.name }} / {{ a.max_score|floatformat }}</th>{% endfor %}</tr></thead>
       <tbody>

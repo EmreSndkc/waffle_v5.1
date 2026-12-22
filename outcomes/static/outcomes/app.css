@@ -67,7 +67,7 @@ main { max-width: 1160px; margin: 0 auto; padding: 32px 24px 64px; }
 .tabs a[aria-current] { color: var(--ink); font-weight: 650; border-bottom-color: var(--petrol); }
 
 /* Tablolar */
-.scroll { overflow-x: auto; }
+.scroll { overflow-x: auto; position: relative; }
 table { width: 100%; border-collapse: collapse; }
 th { text-align: left; font-size: 14px; font-weight: 600; color: var(--ink-2); padding: 0 12px 8px; border-bottom: 1px solid #b8c8ce; vertical-align: bottom; }
 td { padding: 11px 12px; border-bottom: 1px solid var(--line); }
@@ -104,6 +104,21 @@ input[type=file]::file-selector-button { font: inherit; font-weight: 600; margin
 .legend { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; font-size: 14px; color: var(--ink-2); }
 .legend span { display: inline-flex; align-items: center; gap: 6px; }
 .legend i { width: 14px; height: 14px; border-radius: 2px; }
+
+/* Ders × PO ısı haritası */
+.heatmap { border-collapse: separate; border-spacing: 3px; }
+.heatmap th, .heatmap td { border: 0; padding: 0; }
+.heatmap thead th { text-align: center; padding-bottom: 6px; }
+.heatmap thead th:first-child { text-align: left; }
+.heatmap tbody th { font-weight: 400; font-size: 15px; line-height: 1.3; color: var(--ink); padding: 4px 16px 4px 0; min-width: 210px; vertical-align: middle; }
+.heatmap td { height: 46px; width: 6.4%; min-width: 50px; text-align: center; border-radius: 3px; font-weight: 600; }
+.heatmap td:hover { outline: 2px solid var(--ink); }
+.heatmap td.hn:hover { outline: 0; }
+
+/* Bölüm özeti: PO satırları */
+.below { color: var(--bad); font-weight: 600; }
+.pager { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-top: 16px; min-height: 42px; }
+.names a { font-weight: 600; }
 
 /* PO profili: her satır açılınca puanın hangi derslerden geldiği görünür */
 .po-axis, .po summary { display: grid; grid-template-columns: 52px minmax(0, 1.05fr) minmax(0, 1.5fr) 64px 20px; gap: 16px; align-items: center; }
@@ -189,6 +204,9 @@ input[type=file]::file-selector-button { font: inherit; font-weight: 600; margin
   .track .limit { top: -3px; bottom: -3px; }
   .po-body { padding-left: 0; }
   .course { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .wide { display: none; }
+  .heatmap tbody th { min-width: 150px; }
+  .grades th.g, .grades td.g { width: auto; }
 }
 @media (prefers-reduced-motion: no-preference) { .meter i, .track .fill { transition: width .3s; } }
 

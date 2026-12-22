@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load waffle %}
 {% block title %}Derslerim{% endblock %}
 {% block content %}
 <div class="page-head"><div><h1>Derslerim</h1></div></div>
@@ -8,6 +9,7 @@
     <div>
       <h2><a href="{% url 'grade_entry' c.pk %}">{{ c.code }} {{ c.title }}</a></h2>
       <p class="muted">{{ c.term }}, {{ c.student_count }} öğrenci, {{ c.assessment_count }} değerlendirme</p>
+      <p class="small muted" style="margin-top:10px">PO1–PO11 ortalaması {% po_strip c.po_cells %}</p>
     </div>
     <div class="small">
       {% if c.expected_grades %}{% if c.grade_count >= c.expected_grades %}Tüm notlar girildi{% else %}{{ c.missing_grades }} not eksik{% endif %}
@@ -22,4 +24,5 @@
   <p class="empty">Size atanmış ders yok. Ders atamasını bölüm başkanı yapar.</p>
 {% endfor %}
 </section>
+{% if courses %}{% heat_legend %}{% endif %}
 {% endblock %}

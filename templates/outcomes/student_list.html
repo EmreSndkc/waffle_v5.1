@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% load waffle %}
+{% block title %}Öğrenciler{% endblock %}
+{% block content %}
+<div class="page-head"><div>
+  <h1>{% if selected %}{{ selected.code }} için {{ threshold }} altında kalanlar{% else %}Öğrenciler{% endif %}</h1>
+  <p>{% if selected %}{{ selected.title }}. {% endif %}{{ page.paginator.count }} öğrenci{% if query %}, arama: "{{ query }}"{% endif %}.</p>
+</div></div>
+<section class="panel">
+  <form method="get" class="row-form" style="margin-bottom:24px">
+    <label>Ad, soyad veya numara<input type="search" name="q" value="{{ query }}"></label>
+    <label>Program çıktısı
+      <select name="po"><option value="">Hepsi</option>{% for po in outcomes %}<option value="{{ po.code }}"{% if po == selected %} selected{% endif %}>{{ po.code }} {{ po.title }}</option>{% endfor %}</select></label>
+    <label>Eşik<input type="number" name="esik" min="0" max="100" value="{{ threshold }}" style="width:90px"></label>
+    <button class="btn">Listele</button>
+    {% if query or selected %}<a class="btn quiet" href="{% url 'student_list' %}">Temizle</a>{% endif %}
+  </form>
+  {% if rows %}
+  <div class="scroll"><table class="names">
+    <thead><tr><th>Öğrenci</th><th>Numara</th>{% if selected %}<th class="num">{{ selected.code }} puanı</th>{% endif %}<th class="num">PO1–PO11</th></tr></thead>
+    <tbody>
+    {% for student, cells in rows %}
+      <tr>
+        <td><a href="{% url 'student_detail' student.pk %}">{{ student.get_full_name|default:student.username }}</a></td>
+        <td class="muted">{{ student.student_number|default:'' }}</td>
+        {% if selected %}<td class="num"><strong>{{ student.selected_score|floatformat:1 }}</strong></td>{% endif %}
+        <td class="num">{% po_strip cells %}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  <div class="pager">
+    {% if page.has_previous %}<a class="btn quiet" href="?{% if params %}{{ params }}&amp;{% endif %}sayfa={{ page.previous_page_number }}">Önceki</a>{% else %}<span></span>{% endif %}
+    <span class="muted">Sayfa {{ page.number }} / {{ page.paginator.num_pages }}</span>
+    {% if page.has_next %}<a class="btn quiet" href="?{% if params %}{{ params }}&amp;{% endif %}sayfa={{ page.next_page_number }}">Sonraki</a>{% else %}<span></span>{% endif %}
+  </div>
+  {% heat_legend %}
+  {% else %}<p class="empty">Bu ölçütlere uyan öğrenci yok.</p>{% endif %}
+</section>
+{% endblock %}

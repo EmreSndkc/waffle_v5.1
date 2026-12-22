@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}{{ student.get_full_name|default:student.username }}{% endblock %}
+{% block content %}
+<a class="back" href="{% url 'student_list' %}">Öğrenciler</a>
+<div class="page-head">
+  <div>
+    <h1>{{ student.get_full_name|default:student.username }}</h1>
+    <p>{% if student.student_number %}Öğrenci no {{ student.student_number }}. {% endif %}11 program çıktısının {{ measured_count }} tanesi ölçüldü.{% if low %} Eşiğin ({{ threshold }}) altında: {% for row in low %}{{ row.po.code }}{% if not forloop.last %}, {% endif %}{% endfor %}.{% endif %}</p>
+  </div>
+  <button type="button" class="btn quiet no-print" data-print>Yazdır veya PDF kaydet</button>
+</div>
+{% include "outcomes/_student_report.html" %}
+{% endblock %}

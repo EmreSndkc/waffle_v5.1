@@ -160,4 +160,8 @@ STATIC_ROOT = BASE_DIR / "staticfiles"
 MEDIA_URL = "media/"
 MEDIA_ROOT = Path(os.environ.get("MEDIA_ROOT", BASE_DIR / "media"))
 
+# Not tablosu öğrenci × değerlendirme kadar alan gönderir (400 öğrenci × 5 = 2000);
+# Django'nun varsayılan 1000 sınırı kalabalık derslerde kaydı reddederdi.
+DATA_UPLOAD_MAX_NUMBER_FIELDS = 10_000
+
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
