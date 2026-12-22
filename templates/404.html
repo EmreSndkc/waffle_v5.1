@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% block title %}Sayfa bulunamadı{% endblock %}
+{% block content %}
+<div class="page-head"><div>
+  <h1>Bu sayfa bulunamadı</h1>
+  <p>Adres yanlış olabilir ya da kayıt size ait olmayabilir. <a href="{% url 'home' %}">Panelinize dönün</a>.</p>
+</div></div>
+{% endblock %}

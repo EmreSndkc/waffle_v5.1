@@ -85,6 +85,12 @@ class GradeEntryViewTests(GradingTestCase):
         stored = dict(self.elif_.po_snapshots.values_list('program_outcome_id', 'score'))
         self.assertEqual(stored, scores)
 
+    def test_saved_grades_are_shown_without_trailing_zeros(self):
+        POCalculatorService.save_grade(self.elif_, self.assessments[0], '72.50')
+        self.login('hoca.yazilim')
+        self.assertContains(self.client.get(self.url), 'value="72,5"')
+        self.assertContains(self.client.get(self.url), 'value="80"')
+
     def test_blank_cell_deletes_grade_and_missing_cell_is_untouched(self):
         self.login('hoca.yazilim')
         first, second = self.assessments[:2]

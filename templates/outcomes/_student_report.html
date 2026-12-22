@@ -1,0 +1,51 @@
+{% load waffle %}
+<div class="cols">
+  <section class="panel">
+    <div class="panel-head">
+      <h2>Program çıktıları</h2>
+      <div class="legend">
+        <span><i class="key-avg"></i>bölüm ortalaması</span>
+        <span><i class="key-limit"></i>eşik ({{ threshold }})</span>
+        <span><i class="key-low"></i>eşiğin altında</span>
+      </div>
+    </div>
+    <div class="po-axis" aria-hidden="true"><span></span><span></span><span class="po-scale"><span style="left:0">0</span><span style="left:50%">50</span><span style="left:100%">100</span></span><span></span><span></span></div>
+    {% for row in profile %}
+    <details class="po{% if row.score is None %} none{% elif row.score|is_low %} low{% endif %}">
+      <summary>
+        <span class="po-code">{{ row.po.code }}</span>
+        <span class="po-title">{{ row.po.title }}</span>
+        <span class="track">
+          {% if row.score is not None %}<span class="fill" style="width:{{ row.score|css }}%"></span>{% endif %}
+          <span class="limit" style="left:{{ threshold|css }}%"></span>
+          {% if row.score is not None and row.average is not None %}<span class="avg" style="left:{{ row.average|css }}%" title="Bölüm ortalaması {{ row.average|floatformat:1 }}"></span>{% endif %}
+        </span>
+        <span class="po-score">{% if row.score is None %}veri yok{% else %}{{ row.score|floatformat:1 }}{% if row.score|is_low %}<span class="sr"> eşiğin altında</span>{% endif %}{% endif %}</span>
+      </summary>
+      <div class="po-body small">
+        <p class="muted">{{ row.po.description }}</p>
+        {% if row.sources %}
+        <div class="scroll"><table>
+          <thead><tr><th>Bu puana katkı veren kazanım</th><th class="num">Ağırlık</th><th class="num">Kazanım puanı</th></tr></thead>
+          <tbody>{% for s in row.sources %}<tr><td><strong>{{ s.lo.course.code }} {{ s.lo.code }}</strong> {{ s.lo.description }}</td><td class="num">{{ s.weight }}</td><td class="num">{{ s.score|floatformat:1 }}</td></tr>{% endfor %}</tbody>
+        </table></div>
+        {% if row.average is not None %}<p class="muted" style="margin:10px 0 0">Bölüm ortalaması: {{ row.average|floatformat:1 }}</p>{% endif %}
+        {% else %}<p>Bu çıktıya katkı veren bir dersten henüz not yok.</p>{% endif %}
+      </div>
+    </details>
+    {% endfor %}
+  </section>
+
+  <section class="panel">
+    <h2>Notlar</h2>
+    <table>
+    {% for course, grades in grades_by_course %}
+      <tbody>
+        <tr><td colspan="2" style="border-bottom:0;padding-bottom:0"><strong>{{ course.code }}</strong> <span class="muted">{{ course.title }}</span></td></tr>
+        {% for g in grades %}<tr><td>{{ g.assessment.name }}</td><td class="num">{{ g.score|floatformat }} <span class="muted">/ {{ g.assessment.max_score|floatformat }}</span></td></tr>
+        {% empty %}<tr><td colspan="2" class="muted">Henüz not girilmedi.</td></tr>{% endfor %}
+      </tbody>
+    {% empty %}<tr><td class="empty">Kayıtlı ders yok.</td></tr>{% endfor %}
+    </table>
+  </section>
+</div>

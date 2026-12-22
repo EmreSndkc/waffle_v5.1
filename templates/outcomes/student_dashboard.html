@@ -1,44 +1,12 @@
 {% extends "base.html" %}
-{% block title %}PO Profilim{% endblock %}
+{% block title %}PO profilim{% endblock %}
 {% block content %}
-<h1>PO Profilim</h1>
-<p class="muted">Her Program Outcome puanı, kayıtlı olduğunuz derslerdeki notlarınızdan ağırlıklı ortalamayla hesaplanır.
-  "Veri yok", o PO'ya katkı veren bir notunuzun henüz olmadığı anlamına gelir (0 puan değildir).</p>
-
-<section class="card">
-  <h2>Program Outcome puanları</h2>
-  <table class="po-table">
-    <thead><tr><th>PO</th><th>Başlık</th><th class="bar-col">Puan</th></tr></thead>
-    <tbody>
-    {% for s in snapshots %}
-      <tr>
-        <td><strong>{{ s.program_outcome.code }}</strong></td>
-        <td>{{ s.program_outcome.title }}</td>
-        <td class="bar-col">
-          {% if s.score is None %}<span class="muted">veri yok</span>
-          {% else %}<div class="bar"><span style="width: {{ s.score|floatformat:0 }}%"></span></div><b>{{ s.score|floatformat:1 }}</b>{% endif %}
-        </td>
-      </tr>
-    {% empty %}
-      <tr><td colspan="3" class="muted">Henüz hesaplanmış PO puanınız yok.</td></tr>
-    {% endfor %}
-    </tbody>
-  </table>
-</section>
-
-<section class="card">
-  <h2>Notlarım</h2>
-  <table>
-    <thead><tr><th>Ders</th><th>Değerlendirme</th><th>Not</th></tr></thead>
-    <tbody>
-    {% for g in grades %}
-      <tr><td>{{ g.assessment.course.code }}</td><td>{{ g.assessment.name }}</td>
-          <td>{{ g.score|floatformat:1 }} / {{ g.assessment.max_score|floatformat:0 }}</td></tr>
-    {% empty %}
-      <tr><td colspan="3" class="muted">Henüz girilmiş notunuz yok.</td></tr>
-    {% endfor %}
-    </tbody>
-  </table>
-  <p class="muted">Kayıtlı dersler: {% for c in courses %}{{ c.code }}{% if not forloop.last %}, {% endif %}{% empty %}yok{% endfor %}</p>
-</section>
+<div class="page-head">
+  <div>
+    <h1>{{ student.get_full_name|default:student.username }}</h1>
+    <p>{% if student.student_number %}Öğrenci no {{ student.student_number }}. {% endif %}{% if not measured_count %}Notlarınız girildikçe program çıktısı puanlarınız burada görünür.{% else %}11 program çıktısının {{ measured_count }} tanesi için puanınız var{% if low %}, {{ low|length }} tanesi {{ threshold }} eşiğinin altında{% endif %}. Bir satırı açınca puanın hangi derslerden geldiğini görürsünüz.{% endif %}</p>
+  </div>
+  <button type="button" class="btn quiet no-print" data-print>Yazdır veya PDF kaydet</button>
+</div>
+{% include "outcomes/_student_report.html" %}
 {% endblock %}

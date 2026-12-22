@@ -2,8 +2,9 @@ from django.contrib.auth.decorators import login_required
 from django.db.models import Avg, Count, Q
 from django.shortcuts import redirect, render
 
-from .models import ProgramOutcome, StudentGrade, StudentPOSnapshot, User
+from .models import ProgramOutcome, User
 from .permissions import HOME_BY_ROLE, courses_visible_to, role_required
+from .reports import student_report
 
 
 @login_required
@@ -16,21 +17,7 @@ def home(request):
 
 @role_required(User.Role.STUDENT)
 def student_dashboard(request):
-    snapshots = (
-        StudentPOSnapshot.objects.filter(student=request.user)
-        .select_related('program_outcome')
-        .order_by('program_outcome_id')
-    )
-    grades = (
-        StudentGrade.objects.filter(student=request.user)
-        .select_related('assessment__course')
-        .order_by('assessment__course__code', 'assessment_id')
-    )
-    return render(request, 'outcomes/student_dashboard.html', {
-        'snapshots': snapshots,
-        'grades': grades,
-        'courses': courses_visible_to(request.user).order_by('code'),
-    })
+    return render(request, 'outcomes/student_dashboard.html', student_report(request.user))
 
 
 @role_required(User.Role.INSTRUCTOR)
@@ -43,6 +30,8 @@ def instructor_dashboard(request):
     for course in courses:
         # Girilmesi gereken not sayısı = öğrenci × değerlendirme
         course.expected_grades = course.student_count * course.assessment_count
+        course.missing_grades = max(course.expected_grades - course.grade_count, 0)
+        course.progress = min(100 * course.grade_count // max(course.expected_grades, 1), 100)
     return render(request, 'outcomes/instructor_dashboard.html', {'courses': courses})
 
 
