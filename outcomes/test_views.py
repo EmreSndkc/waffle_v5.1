@@ -1,9 +1,11 @@
 """Giriş, rol bazlı yönlendirme ve yetki testleri (seed_demo verisiyle)."""
+from decimal import Decimal
+
 from django.core.management import call_command
 from django.test import TestCase
 from django.urls import reverse
 
-from .models import Course, StudentGrade
+from .models import Course, StudentGrade, User
 
 PASSWORD = 'test-pass-2026'
 
@@ -76,9 +78,22 @@ class DashboardContentTests(SeededTestCase):
 
     def test_student_sees_only_own_grades(self):
         self.login('elif')
-        grades = list(self.client.get(reverse('student_dashboard')).context['grades'])
+        by_course = self.client.get(reverse('student_dashboard')).context['grades_by_course']
+        grades = [grade for _, course_grades in by_course for grade in course_grades]
         self.assertTrue(grades)
         self.assertTrue(all(g.student.username == 'elif' for g in grades))
+
+    def test_profile_explains_where_a_score_comes_from(self):
+        self.login('elif')
+        profile = self.client.get(reverse('student_dashboard')).context['profile']
+        po1 = next(row for row in profile if row['po'].code == 'PO1')
+        self.assertEqual([(s['lo'].code, s['weight'], round(s['score'], 1)) for s in po1['sources']],
+                         [('LO1', 2, Decimal('86.0')), ('LO2', 1, Decimal('82.9'))])
+
+    def test_student_without_grades_sees_an_empty_profile(self):
+        User.objects.create_user('yeni', password=PASSWORD, role=User.Role.STUDENT)
+        self.login('yeni')
+        self.assertContains(self.client.get(reverse('student_dashboard')), 'Notlarınız girildikçe')
 
     def test_instructor_sees_only_own_courses(self):
         self.login('hoca.yazilim')

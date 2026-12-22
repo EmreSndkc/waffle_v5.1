@@ -1,0 +1,66 @@
+"""Okuma tarafı: ekranlarda ve raporlarda gösterilen PO özetleri. Veritabanına yazmaz."""
+from collections import defaultdict
+from decimal import Decimal
+
+from django.db.models import Avg
+
+from .models import LO_PO_Mapping, ProgramOutcome, StudentGrade, StudentPOSnapshot
+from .services import POCalculatorService
+
+# Bir PO'nun "karşılandı" sayıldığı alt sınır (100 üzerinden)
+PASS_THRESHOLD = Decimal('60')
+
+
+def department_po_averages():
+    """{po_id: bölüm ortalaması ya da None}. Verisi olmayan öğrenci ortalamaya katılmaz."""
+    return dict(
+        StudentPOSnapshot.objects.values('program_outcome')
+        .annotate(average=Avg('score')).values_list('program_outcome', 'average')
+    )
+
+
+def student_po_profile(student):
+    """
+    Öğrencinin 11 PO'su: kayıtlı puan, bölüm ortalaması ve puanı oluşturan LO'lar.
+    Puan snapshot'tan okunur; sources yalnızca puanın nereden geldiğini açıklar.
+    """
+    scores = dict(StudentPOSnapshot.objects.filter(student=student).values_list('program_outcome', 'score'))
+    averages = department_po_averages()
+    lo_scores = POCalculatorService.calculate_lo_scores(student)
+
+    sources = defaultdict(list)
+    mappings = (
+        LO_PO_Mapping.objects.filter(learning_outcome__in=lo_scores)
+        .select_related('learning_outcome__course')
+        .order_by('learning_outcome__course__code', 'learning_outcome__code')
+    )
+    for mapping in mappings:
+        lo = mapping.learning_outcome
+        sources[mapping.program_outcome_id].append({'lo': lo, 'weight': mapping.weight, 'score': lo_scores[lo.pk]})
+
+    return [
+        {'po': po, 'score': scores.get(po.pk), 'average': averages.get(po.pk), 'sources': sources[po.pk]}
+        for po in ProgramOutcome.objects.all()
+    ]
+
+
+def student_grades_by_course(student):
+    """[(ders, [notlar])]: kayıtlı olunan ama notu olmayan ders de listelenir."""
+    grades = defaultdict(list)
+    for grade in StudentGrade.objects.filter(student=student).select_related('assessment').order_by('assessment_id'):
+        grades[grade.assessment.course_id].append(grade)
+    return [(course, grades[course.pk]) for course in student.enrolled_courses.order_by('code')]
+
+
+def student_report(student):
+    """Öğrenci profili / yazdırılabilir rapor sayfasının verisi."""
+    profile = student_po_profile(student)
+    measured = [row for row in profile if row['score'] is not None]
+    return {
+        'student': student,
+        'profile': profile,
+        'grades_by_course': student_grades_by_course(student),
+        'measured_count': len(measured),
+        'low': [row for row in measured if row['score'] < PASS_THRESHOLD],
+        'threshold': PASS_THRESHOLD,
+    }
