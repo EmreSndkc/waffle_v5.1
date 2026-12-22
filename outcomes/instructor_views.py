@@ -1,7 +1,12 @@
 """Öğretim üyesinin ders sayfaları. Hoca yalnızca kendi dersine erişir (başka ders → 404)."""
-from django.contrib import messages
-from django.shortcuts import get_object_or_404, redirect, render
+import csv
 
+from django.contrib import messages
+from django.http import HttpResponse
+from django.shortcuts import get_object_or_404, redirect, render
+from django.views.decorators.http import require_POST
+
+from .csv_import import REQUIRED_COLUMNS, parse_grade_csv
 from .grading import GradeChange, apply_grade_changes, parse_score
 from .models import StudentGrade, User
 from .permissions import courses_visible_to, role_required
@@ -63,3 +68,47 @@ def grade_entry(request, course_id):
         'assessments': assessments,
         'rows': rows,
     })
+
+
+@role_required(User.Role.INSTRUCTOR)
+@require_POST
+def grade_import(request, course_id):
+    """CSV yükleme: tek bir satır bile hatalıysa hiçbir not yazılmaz, hatalar satır satır gösterilir."""
+    course = get_own_course(request, course_id)
+    uploaded = request.FILES.get('file')
+    if uploaded is None:
+        messages.error(request, 'Önce bir CSV dosyası seçin.')
+        return redirect('grade_entry', course_id=course.pk)
+
+    parsed = parse_grade_csv(course, uploaded)
+    if parsed.errors:
+        return render(request, 'outcomes/grade_import_errors.html', {
+            'course': course,
+            'file_name': uploaded.name,
+            'errors': parsed.errors,
+        }, status=400)
+
+    result = apply_grade_changes(parsed.changes)
+    note = f' Notu boş {parsed.skipped} satır atlandı.' if parsed.skipped else ''
+    messages.success(request, f'{uploaded.name} yüklendi: {result.summary()}.{note}')
+    return redirect('grade_entry', course_id=course.pk)
+
+
+@role_required(User.Role.INSTRUCTOR)
+def grade_template(request, course_id):
+    """Dersin öğrenci ve değerlendirmeleriyle dolu CSV şablonu (mevcut notlar dahil)."""
+    course = get_own_course(request, course_id)
+    assessments = list(course.assessments.order_by('id'))
+    current = {
+        (g.student_id, g.assessment_id): g.score
+        for g in StudentGrade.objects.filter(assessment__in=assessments)
+    }
+    response = HttpResponse(content_type='text/csv; charset=utf-8')
+    response['Content-Disposition'] = f'attachment; filename="{course.code.replace(" ", "_")}_notlar.csv"'
+    response.write('\ufeff')  # Excel Türkçe karakterleri doğru açsın
+    writer = csv.writer(response)
+    writer.writerow(REQUIRED_COLUMNS)
+    for student in enrolled_students(course):
+        for assessment in assessments:
+            writer.writerow([student.username, assessment.name, current.get((student.pk, assessment.pk), '')])
+    return response

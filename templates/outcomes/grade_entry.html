@@ -36,4 +36,16 @@
 {% endif %}
 </section>
 
+{% if rows and assessments %}
+<section class="card">
+  <h2>CSV ile toplu yükleme</h2>
+  <p class="muted">Sütunlar: <code>username, assessment, score</code>. <a href="{% url 'grade_template' course.pk %}">Şablonu indirin</a>, Excel'de doldurup CSV olarak kaydedin.
+    Dosyada tek bir hatalı satır varsa hiçbir not yazılmaz. Notu boş satırlar atlanır.</p>
+  <form method="post" action="{% url 'grade_import' course.pk %}" enctype="multipart/form-data">
+    {% csrf_token %}
+    <input type="file" name="file" accept=".csv,text/csv" required aria-label="CSV dosyası">
+    <button type="submit" class="primary compact">Yükle</button>
+  </form>
+</section>
+{% endif %}
 {% endblock %}

@@ -7,5 +7,7 @@ urlpatterns = [
     path('ogrenci/', views.student_dashboard, name='student_dashboard'),
     path('hoca/', views.instructor_dashboard, name='instructor_dashboard'),
     path('hoca/ders/<int:course_id>/notlar/', instructor_views.grade_entry, name='grade_entry'),
+    path('hoca/ders/<int:course_id>/notlar/yukle/', instructor_views.grade_import, name='grade_import'),
+    path('hoca/ders/<int:course_id>/notlar/sablon.csv', instructor_views.grade_template, name='grade_template'),
     path('bolum/', views.department_dashboard, name='department_dashboard'),
 ]
