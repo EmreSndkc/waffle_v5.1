@@ -6,7 +6,7 @@
 
 <section class="card">
   <table>
-    <thead><tr><th>Ders</th><th>Dönem</th><th>Öğrenci</th><th>Değerlendirme</th><th>Girilen not</th></tr></thead>
+    <thead><tr><th>Ders</th><th>Dönem</th><th>Öğrenci</th><th>Değerlendirme</th><th>Girilen not</th><th></th></tr></thead>
     <tbody>
     {% for c in courses %}
       <tr>
@@ -15,9 +15,12 @@
         <td>{{ c.student_count }}</td>
         <td>{{ c.assessment_count }}</td>
         <td>{{ c.grade_count }} / {{ c.expected_grades }}</td>
+        <td class="actions">
+          <a href="{% url 'grade_entry' c.pk %}">Not gir</a>
+        </td>
       </tr>
     {% empty %}
-      <tr><td colspan="5" class="muted">Size atanmış ders yok.</td></tr>
+      <tr><td colspan="6" class="muted">Size atanmış ders yok.</td></tr>
     {% endfor %}
     </tbody>
   </table>

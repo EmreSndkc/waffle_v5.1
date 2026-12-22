@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}{{ course.code }} notları{% endblock %}
+{% block content %}
+<p><a href="{% url 'instructor_dashboard' %}">← Derslerim</a></p>
+<h1>{{ course.code }} · Not girişi</h1>
+<p class="muted">Boş bırakılan hücre "not yok" demektir (0 puan değildir). Tablo tek seferde kaydedilir; bir hücre hatalıysa hiçbir not kaydedilmez.</p>
+
+<section class="card">
+{% if rows and assessments %}
+  <form method="post" class="grid-form">
+    {% csrf_token %}
+    <div class="table-scroll">
+    <table>
+      <thead>
+        <tr><th>Öğrenci</th>{% for a in assessments %}<th>{{ a.name }} <span class="muted">/ {{ a.max_score|floatformat }}</span></th>{% endfor %}</tr>
+      </thead>
+      <tbody>
+      {% for row in rows %}
+        <tr>
+          <td>{{ row.student.get_full_name|default:row.student.username }}</td>
+          {% for cell in row.cells %}
+            <td>
+              <input type="text" inputmode="decimal" name="{{ cell.name }}" value="{{ cell.value }}" aria-label="{{ cell.label }}"{% if cell.error %} class="invalid"{% endif %}>
+              {% if cell.error %}<div class="cell-error">{{ cell.error }}</div>{% endif %}
+            </td>
+          {% endfor %}
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    </div>
+    <button type="submit" class="primary compact">Notları kaydet</button>
+  </form>
+{% else %}
+  <p class="muted">Not girmek için derste en az bir öğrenci ve bir değerlendirme olmalı.</p>
+{% endif %}
+</section>
+
+{% endblock %}
