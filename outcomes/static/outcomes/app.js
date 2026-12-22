@@ -32,14 +32,27 @@ document.addEventListener('change', function (event) {
   });
   // Enter bir alttaki öğrencinin aynı sütununa geçer (Excel alışkanlığı)
   form.addEventListener('keydown', function (event) {
-    if (event.key !== 'Enter' || event.target.type !== 'text') return;
-    event.preventDefault();
+    if (event.key !== 'Enter' || event.target.tagName !== 'INPUT') return;
+    event.preventDefault(); // Enter yanlışlıkla formu göndermesin
     var cell = event.target.closest('td');
+    if (!cell) return;
     var next = cell.parentElement.nextElementSibling;
+    while (next && next.hidden) next = next.nextElementSibling;
     if (next) next.cells[cell.cellIndex].querySelector('input').select();
   });
 })();
 
 document.querySelectorAll('[data-print]').forEach(function (button) {
   button.addEventListener('click', function () { window.print(); });
+});
+
+// Uzun tabloda ada veya numaraya göre süz. Gizlenen satırlar formda kalır ve yine kaydedilir.
+document.querySelectorAll('[data-filter]').forEach(function (box) {
+  var rows = document.querySelectorAll(box.dataset.filter);
+  box.addEventListener('input', function () {
+    var wanted = box.value.trim().toLocaleLowerCase('tr');
+    rows.forEach(function (row) {
+      row.hidden = !row.cells[0].textContent.toLocaleLowerCase('tr').includes(wanted);
+    });
+  });
 });

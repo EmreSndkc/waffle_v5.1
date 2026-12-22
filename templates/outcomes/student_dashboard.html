@@ -4,7 +4,7 @@
 <div class="page-head">
   <div>
     <h1>{{ student.get_full_name|default:student.username }}</h1>
-    <p>{% if student.student_number %}Öğrenci no {{ student.student_number }}. {% endif %}{% if not measured_count %}Notlarınız girildikçe program çıktısı puanlarınız burada görünür.{% else %}11 program çıktısının {{ measured_count }} tanesi için puanınız var{% if low %}, {{ low|length }} tanesi {{ threshold }} eşiğinin altında{% endif %}. Bir satırı açınca puanın hangi derslerden geldiğini görürsünüz.{% endif %}</p>
+    <p>{% if student.student_number %}Öğrenci no {{ student.student_number }}. {% endif %}{% if not measured_count %}Notlarınız girildikçe program çıktısı puanlarınız burada görünür.{% else %}11 program çıktısının {{ measured_count }} tanesi için puanınız var{% if low %}, {{ low|length }} tanesi {{ threshold }} eşiğinin altında{% endif %}. <span class="no-print">Bir satırı açınca puanın hangi derslerden geldiğini görürsünüz.</span>{% endif %}</p>
   </div>
   <button type="button" class="btn quiet no-print" data-print>Yazdır veya PDF kaydet</button>
 </div>
