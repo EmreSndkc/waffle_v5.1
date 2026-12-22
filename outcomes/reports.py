@@ -3,9 +3,9 @@ from collections import defaultdict
 from decimal import Decimal
 
 from django.core.cache import cache
-from django.db.models import Avg
+from django.db.models import Avg, Count, Q
 
-from .models import LO_PO_Mapping, ProgramOutcome, StudentGrade, StudentPOSnapshot
+from .models import CoursePOSummary, LO_PO_Mapping, ProgramOutcome, StudentGrade, StudentPOSnapshot
 from .services import POCalculatorService
 from .summaries import PO_AVERAGES_KEY
 
@@ -69,3 +69,29 @@ def student_report(student):
         'low': [row for row in measured if row['score'] < PASS_THRESHOLD],
         'threshold': PASS_THRESHOLD,
     }
+
+
+def course_po_cells(courses):
+    """{ders_id: [(PO, özet ya da None), ...]}: her ders için 11 hücre, materialized view'dan okunur."""
+    outcomes = list(ProgramOutcome.objects.all())
+    summary = {
+        (row.course_id, row.program_outcome_id): row for row in CoursePOSummary.objects.filter(course__in=courses)
+    }
+    return {course.pk: [(po, summary.get((course.pk, po.pk))) for po in outcomes] for course in courses}
+
+
+def strip_cells(cells):
+    """course_po_cells satırını po_strip etiketinin beklediği (kod, puan) ikililerine çevirir."""
+    return [(po.code, row.average if row else None) for po, row in cells]
+
+
+def po_overview(threshold):
+    """Her PO: bölüm ortalaması, puanı olan öğrenci sayısı ve eşiğin altında kalanlar."""
+    rows = ProgramOutcome.objects.annotate(
+        average=Avg('student_snapshots__score'),
+        measured=Count('student_snapshots__score'),
+        below=Count('student_snapshots', filter=Q(student_snapshots__score__lt=threshold)),
+    ).order_by('id')
+    for row in rows:
+        row.below_percent = round(100 * row.below / row.measured) if row.measured else 0
+    return rows

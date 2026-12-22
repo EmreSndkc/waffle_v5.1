@@ -17,7 +17,8 @@
       <nav aria-label="Ana menü">
         {% if user.role == 'STUDENT' %}<a href="{% url 'student_dashboard' %}"{% if here == 'student_dashboard' %} aria-current="page"{% endif %}>PO profilim</a>{% endif %}
         {% if user.role == 'INSTRUCTOR' %}<a href="{% url 'instructor_dashboard' %}" aria-current="page">Derslerim</a>{% endif %}
-        {% if user.role == 'DEPT_HEAD' %}<a href="{% url 'department_dashboard' %}"{% if here == 'department_dashboard' %} aria-current="page"{% endif %}>Bölüm özeti</a>{% endif %}
+        {% if user.role == 'DEPT_HEAD' %}<a href="{% url 'department_dashboard' %}"{% if here == 'department_dashboard' %} aria-current="page"{% endif %}>Bölüm özeti</a>
+        <a href="{% url 'student_list' %}"{% if here == 'student_list' or here == 'student_detail' %} aria-current="page"{% endif %}>Öğrenciler</a>{% endif %}
         {% if user.is_staff %}<a href="{% url 'admin:index' %}">Yönetim</a>{% endif %}
       </nav>
       {% endwith %}
