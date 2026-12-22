@@ -87,3 +87,26 @@ jobs:
           name: coverage-${{ matrix.database }}
           path: coverage.xml
           if-no-files-found: ignore
+
+  replication:
+    name: Replication (Docker Compose)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Start primary, replica, Redis and web
+        run: docker compose up --build --wait --wait-timeout 180
+
+      - name: Stop servers one by one and check the pages
+        run: python3 ops/replication_test.py --failover
+
+      - name: Point the app to the promoted replica
+        run: |
+          PRIMARY=db-replica REPLICA= docker compose up -d --no-deps --wait web
+          docker compose exec -T web python manage.py seed_demo
+          curl --fail --silent --show-error --output /dev/null http://localhost:8000/giris/
+
+      - name: Logs
+        if: failure()
+        run: docker compose logs --tail 80
