@@ -3,31 +3,34 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{% block title %}Waffle 5.1{% endblock %} · PO Yönetim Sistemi</title>
+  <title>{% block title %}Program çıktıları{% endblock %} | Waffle</title>
+  <link rel="icon" href="{% static 'outcomes/icon.svg' %}" type="image/svg+xml">
   <link rel="stylesheet" href="{% static 'outcomes/app.css' %}">
+  <script src="{% static 'outcomes/app.js' %}" defer></script>
 </head>
 <body>
-  <header class="topbar">
-    <a class="brand" href="{% url 'home' %}">Waffle 5.1 <span>PO Yönetim Sistemi</span></a>
+{% block page %}
+  <header class="topbar"><div class="topbar-in">
+    <a class="brand" href="{% url 'home' %}">{% include "_logo.html" %}Waffle</a>
     {% if user.is_authenticated %}
-      <nav>
-        {% if user.role == 'STUDENT' %}<a href="{% url 'student_dashboard' %}">PO Profilim</a>{% endif %}
-        {% if user.role == 'INSTRUCTOR' %}<a href="{% url 'instructor_dashboard' %}">Derslerim</a>{% endif %}
-        {% if user.role == 'DEPT_HEAD' %}<a href="{% url 'department_dashboard' %}">Bölüm Paneli</a>{% endif %}
+      {% with here=request.resolver_match.url_name %}
+      <nav aria-label="Ana menü">
+        {% if user.role == 'STUDENT' %}<a href="{% url 'student_dashboard' %}"{% if here == 'student_dashboard' %} aria-current="page"{% endif %}>PO profilim</a>{% endif %}
+        {% if user.role == 'INSTRUCTOR' %}<a href="{% url 'instructor_dashboard' %}" aria-current="page">Derslerim</a>{% endif %}
+        {% if user.role == 'DEPT_HEAD' %}<a href="{% url 'department_dashboard' %}"{% if here == 'department_dashboard' %} aria-current="page"{% endif %}>Bölüm özeti</a>{% endif %}
         {% if user.is_staff %}<a href="{% url 'admin:index' %}">Yönetim</a>{% endif %}
       </nav>
+      {% endwith %}
       <div class="who">
-        <span>{{ user.get_full_name|default:user.username }} · {{ user.get_role_display }}</span>
-        <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button type="submit" class="link">Çıkış</button></form>
+        <div>{{ user.get_full_name|default:user.username }}<small>{{ user.get_role_display }}</small></div>
+        <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button type="submit">Çıkış yap</button></form>
       </div>
     {% endif %}
-  </header>
-
-  <main class="container">
-    {% if messages %}
-      {% for message in messages %}<div class="alert alert-{{ message.tags }}">{{ message }}</div>{% endfor %}
-    {% endif %}
+  </div></header>
+  <main>
+    {% for message in messages %}<div class="alert alert-{{ message.tags }}" role="status">{{ message }}</div>{% endfor %}
     {% block content %}{% endblock %}
   </main>
+{% endblock %}
 </body>
 </html>
