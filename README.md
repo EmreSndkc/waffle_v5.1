@@ -57,11 +57,21 @@ set -a; source .env; set +a
 python manage.py migrate
 ```
 
+### Docker ile (primary + okuma replikası + Redis)
+
+```bash
+docker compose up --build --wait
+docker compose exec web python manage.py seed_demo --password demo-parola-2026
+```
+
+Uygulama http://localhost:8000 adresinde açılır. Paneller replikadan okunur, yazmalar primary'ye gider; sunuculardan biri kapansa da paneller çalışır. Nasıl çalıştığı ve sunum adımları: [docs/replication.md](docs/replication.md).
+
 ### Ortam değişkenleri
 
 | Değişken | Tanımlı değilse | Açıklama |
 |---|---|---|
 | `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_HOST`, `POSTGRES_PORT` | SQLite (`db.sqlite3`) | Veritabanı |
+| `POSTGRES_REPLICA_HOST`, `POSTGRES_REPLICA_PORT` | Replika yok, her şey primary'den okunur | Okuma replikası |
 | `REDIS_URL` | Süreç içi bellek cache'i | Cache |
 | `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD` | E-postalar konsola yazılır | SMTP |
 | `MEDIA_ROOT` | `./media` | Yüklenen Excel/CSV ve syllabus PDF dosyaları |
