@@ -7,9 +7,11 @@ from django.shortcuts import get_object_or_404, redirect, render
 
 from .models import ProgramOutcome, StudentPOSnapshot, User
 from .permissions import HOME_BY_ROLE, courses_visible_to, role_required
+from .replication import read_from_replica
 from .reports import PASS_THRESHOLD, course_po_cells, po_overview, strip_cells, student_report
 
 
+@read_from_replica
 @login_required
 def home(request):
     """Giriş yapan kullanıcıyı rolüne ait panele yönlendirir."""
@@ -18,11 +20,13 @@ def home(request):
     return redirect(HOME_BY_ROLE.get(request.user.role, 'login'))
 
 
+@read_from_replica
 @role_required(User.Role.STUDENT)
 def student_dashboard(request):
     return render(request, 'outcomes/student_dashboard.html', student_report(request.user))
 
 
+@read_from_replica
 @role_required(User.Role.INSTRUCTOR)
 def instructor_dashboard(request):
     courses = courses_visible_to(request.user).annotate(
@@ -49,6 +53,7 @@ def parse_threshold(raw):
     return Decimal(value) if 0 <= value <= 100 else PASS_THRESHOLD
 
 
+@read_from_replica
 @role_required(User.Role.DEPT_HEAD)
 def department_dashboard(request):
     courses = list(courses_visible_to(request.user).select_related('instructor').annotate(
@@ -65,6 +70,7 @@ def department_dashboard(request):
     })
 
 
+@read_from_replica
 @role_required(User.Role.DEPT_HEAD)
 def student_list(request):
     """Öğrenci arama; ?po= seçilirse o PO'da eşiğin altındakiler, en düşükten başlayarak."""
@@ -103,6 +109,7 @@ def student_list(request):
     })
 
 
+@read_from_replica
 @role_required(User.Role.DEPT_HEAD)
 def student_detail(request, student_id):
     """Öğrencinin gördüğü PO profilinin aynısı; toplantı ya da dosya için yazdırılabilir."""

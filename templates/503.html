@@ -1,0 +1,18 @@
+{# Veritabanı kapalıyken gösterilir: kullanıcı bilgisi ya da başka bir sorgu kullanmamalı #}
+{% extends "base.html" %}
+{% block title %}Geçici sorun{% endblock %}
+{% block page %}
+<header class="topbar"><div class="topbar-in"><a class="brand" href="{% url 'home' %}">{% include "_logo.html" %}Waffle</a></div></header>
+<main>
+  <div class="page-head"><div>
+    {% if saving %}
+    <h1>Şu an kayıt yapılamıyor</h1>
+    <p>Gönderdiğiniz değişikliklerin hiçbiri kaydedilmedi, eski veriler yerinde duruyor. Birkaç dakika sonra yeniden deneyin.</p>
+    {% else %}
+    <h1>Bu sayfa şu an açılamıyor</h1>
+    <p>Veritabanına ulaşılamıyor. Birkaç dakika sonra yeniden deneyin.</p>
+    {% endif %}
+  </div></div>
+  <a class="btn" href="{% url 'home' %}">Panelime dön</a>
+</main>
+{% endblock %}
