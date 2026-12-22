@@ -9,6 +9,7 @@ from django.dispatch import receiver
 
 from .models import Assessment, Assessment_LO_Mapping, LO_PO_Mapping, StudentGrade, User
 from .services import POCalculatorService
+from .summaries import refresh_summaries_on_commit
 
 
 def _student_is_being_deleted(origin) -> bool:
@@ -26,6 +27,7 @@ def recalculate_on_grade_save(sender, instance, raw=False, **kwargs):
 @receiver(post_delete, sender=StudentGrade)
 def recalculate_on_grade_delete(sender, instance, origin=None, **kwargs):
     if _student_is_being_deleted(origin):
+        refresh_summaries_on_commit()
         return
     POCalculatorService.request_recalculation([instance.student_id])
 

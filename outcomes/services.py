@@ -16,6 +16,7 @@ from .models import (
     User,
     normalize_score,
 )
+from .summaries import refresh_summaries_on_commit
 
 TWO_PLACES = Decimal('0.01')
 
@@ -99,12 +100,16 @@ class POCalculatorService:
             return StudentPOSnapshot.objects.none()
 
         po_scores = cls.calculate_po_scores(cls.calculate_lo_scores(locked))
-        for po_id, score in po_scores.items():
-            StudentPOSnapshot.objects.update_or_create(
-                student=locked,
-                program_outcome_id=po_id,
-                defaults={'score': score},
-            )
+        # Tek sorguda upsert (INSERT ... ON CONFLICT DO UPDATE): PO başına ayrı sorgu gitmez
+        StudentPOSnapshot.objects.bulk_create(
+            [
+                StudentPOSnapshot(student=locked, program_outcome_id=po_id, score=score)
+                for po_id, score in po_scores.items()
+            ],
+            update_conflicts=True,
+            unique_fields=['student', 'program_outcome'],
+            update_fields=['score', 'calculated_at'],
+        )
         return StudentPOSnapshot.objects.filter(student=locked).select_related('program_outcome')
 
     @classmethod
@@ -116,6 +121,7 @@ class POCalculatorService:
         for student in User.objects.filter(pk__in=set(student_ids)).order_by('pk'):
             cls.calculate_student_profile(student)
             count += 1
+        refresh_summaries_on_commit()
         return count
 
     # --------------------------------------------------------------------------

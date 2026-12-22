@@ -2,21 +2,26 @@
 from collections import defaultdict
 from decimal import Decimal
 
+from django.core.cache import cache
 from django.db.models import Avg
 
 from .models import LO_PO_Mapping, ProgramOutcome, StudentGrade, StudentPOSnapshot
 from .services import POCalculatorService
+from .summaries import PO_AVERAGES_KEY
 
 # Bir PO'nun "karşılandı" sayıldığı alt sınır (100 üzerinden)
 PASS_THRESHOLD = Decimal('60')
 
 
 def department_po_averages():
-    """{po_id: bölüm ortalaması ya da None}. Verisi olmayan öğrenci ortalamaya katılmaz."""
-    return dict(
+    """
+    {po_id: bölüm ortalaması ya da None}. Verisi olmayan öğrenci ortalamaya katılmaz.
+    Her öğrenci sayfasında gerektiği için cache'lenir; not değişince silinir (bkz. summaries.py).
+    """
+    return cache.get_or_set(PO_AVERAGES_KEY, lambda: dict(
         StudentPOSnapshot.objects.values('program_outcome')
         .annotate(average=Avg('score')).values_list('program_outcome', 'average')
-    )
+    ))
 
 
 def student_po_profile(student):
