@@ -112,8 +112,8 @@ class DashboardContentTests(SeededTestCase):
     def test_department_head_sees_all_courses(self):
         self.login('baskan')
         response = self.client.get(reverse('department_dashboard'))
-        self.assertEqual(len(response.context['courses']), Course.objects.count())
-        self.assertEqual(len(response.context['po_summary']), 11)
+        self.assertEqual(len(response.context['heatmap']), Course.objects.count())
+        self.assertEqual(len(response.context['overview']), 11)
 
 
 class InstructorAdminScopeTests(SeededTestCase):

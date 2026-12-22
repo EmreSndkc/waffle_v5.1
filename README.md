@@ -109,6 +109,12 @@ Kayıt tek transaction'dır: önce bütün girdiler doğrulanır, tek bir hata v
 
 **Derslerim → LO→PO matrisi** sayfasında her Learning Outcome'ın 11 PO'ya katkısı 0–5 arası seçilir (0 = katkı yok). Kaydedince dersten notu olan öğrencilerin PO puanları güncellenir.
 
+## Bölüm başkanı ekranları
+
+- **Bölüm özeti:** ders × PO ısı haritası, her PO için ortalama ve eşiğin (60) altında kalan öğrenci sayısı.
+- **Öğrenciler:** ada/numaraya göre arama; bir PO seçilince eşiğin altındakiler en düşükten başlayarak listelenir.
+- **Öğrenci raporu:** öğrencinin PO profili; "Yazdır veya PDF kaydet" ile A4 rapor olur.
+
 ## Testler
 
 ```bash
