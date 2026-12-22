@@ -272,3 +272,23 @@ class StudentPOSnapshot(models.Model):
 
     def __str__(self):
         return f"{self.student.username} - {self.program_outcome.code}: {self.score}"
+
+
+class CoursePOSummary(models.Model):
+    """
+    Ders × PO ortalamaları (bölüm başkanının ısı haritası). Salt okunur.
+    PostgreSQL'de materialized view, SQLite'ta normal view; SQL'i 0003 migration'ında.
+    """
+    id = models.CharField(max_length=50, primary_key=True)
+    # DO_NOTHING: view'dan satır silinemez; ders silinince ilk yenilemede satır kendiliğinden düşer
+    course = models.ForeignKey(Course, on_delete=models.DO_NOTHING, related_name='po_summary')
+    program_outcome = models.ForeignKey(ProgramOutcome, on_delete=models.DO_NOTHING, related_name='course_summary')
+    average = models.DecimalField(max_digits=5, decimal_places=2)
+    student_count = models.PositiveIntegerField()
+
+    class Meta:
+        managed = False
+        db_table = 'outcomes_course_po_summary'
+
+    def __str__(self):
+        return f"{self.course.code} - {self.program_outcome.code}: {self.average}"

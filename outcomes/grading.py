@@ -70,6 +70,8 @@ def parse_score(raw: str, assessment: Assessment) -> Optional[Decimal]:
 def apply_grade_changes(changes: Iterable[GradeChange]) -> ApplyResult:
     """Değişiklikleri tek transaction içinde uygular; herhangi biri hata verirse hepsi geri alınır."""
     result = ApplyResult()
+    # Satırlar sabit sırada kilitlenir: aynı anda yüklenen iki dosya birbirini kilitlemez (deadlock)
+    changes = sorted(changes, key=lambda change: (change.student_id, change.assessment_id))
     with POCalculatorService.deferred_recalculation():
         for change in changes:
             grade = (
