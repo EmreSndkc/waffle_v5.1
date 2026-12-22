@@ -20,6 +20,11 @@ def get_own_course(request, course_id):
     return get_object_or_404(courses_visible_to(request.user), pk=course_id)
 
 
+def format_score(score):
+    """66.00 → "66", 72.50 → "72,5" (not tablosundaki yazım)"""
+    return '' if score is None else f'{score.normalize():f}'.replace('.', ',')
+
+
 def enrolled_students(course):
     return User.objects.filter(
         role=User.Role.STUDENT, enrollments__course=course
@@ -46,7 +51,7 @@ def grade_entry(request, course_id):
         for assessment in assessments:
             name = f'g-{student.pk}-{assessment.pk}'
             saved = current.get((student.pk, assessment.pk))
-            value, error = ('' if saved is None else f'{saved:f}'), None
+            value, error = format_score(saved), None
             # Formda hiç gelmeyen hücreye dokunulmaz (sayfa açıkken eklenen öğrenci/değerlendirme)
             if request.method == 'POST' and name in request.POST:
                 value = request.POST[name]

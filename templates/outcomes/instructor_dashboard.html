@@ -1,29 +1,25 @@
 {% extends "base.html" %}
 {% block title %}Derslerim{% endblock %}
 {% block content %}
-<h1>Derslerim</h1>
-<p class="muted">Yalnızca size atanmış dersler listelenir.</p>
-
-<section class="card">
-  <table>
-    <thead><tr><th>Ders</th><th>Dönem</th><th>Öğrenci</th><th>Değerlendirme</th><th>Girilen not</th><th></th></tr></thead>
-    <tbody>
-    {% for c in courses %}
-      <tr>
-        <td><strong>{{ c.code }}</strong> {{ c.title }}</td>
-        <td>{{ c.term }}</td>
-        <td>{{ c.student_count }}</td>
-        <td>{{ c.assessment_count }}</td>
-        <td>{{ c.grade_count }} / {{ c.expected_grades }}</td>
-        <td class="actions">
-          <a href="{% url 'grade_entry' c.pk %}">Not gir</a>
-          <a href="{% url 'lo_po_matrix' c.pk %}">LO→PO matrisi</a>
-        </td>
-      </tr>
-    {% empty %}
-      <tr><td colspan="6" class="muted">Size atanmış ders yok.</td></tr>
-    {% endfor %}
-    </tbody>
-  </table>
+<div class="page-head"><div><h1>Derslerim</h1></div></div>
+<section class="panel">
+{% for c in courses %}
+  <article class="course">
+    <div>
+      <h2><a href="{% url 'grade_entry' c.pk %}">{{ c.code }} {{ c.title }}</a></h2>
+      <p class="muted">{{ c.term }}, {{ c.student_count }} öğrenci, {{ c.assessment_count }} değerlendirme</p>
+    </div>
+    <div class="small">
+      {% if c.expected_grades %}{% if c.grade_count >= c.expected_grades %}Tüm notlar girildi{% else %}{{ c.missing_grades }} not eksik{% endif %}
+      <div class="meter" role="img" aria-label="{{ c.expected_grades }} notun {{ c.grade_count }} tanesi girildi"><i style="width:{{ c.progress }}%"></i></div>{% endif %}
+    </div>
+    <div class="course-actions">
+      <a class="btn" href="{% url 'grade_entry' c.pk %}">Not gir</a>
+      <a class="btn quiet" href="{% url 'lo_po_matrix' c.pk %}">LO→PO matrisi</a>
+    </div>
+  </article>
+{% empty %}
+  <p class="empty">Size atanmış ders yok. Ders atamasını bölüm başkanı yapar.</p>
+{% endfor %}
 </section>
 {% endblock %}

@@ -1,39 +1,18 @@
 {% extends "base.html" %}
-{% block title %}Bölüm Paneli{% endblock %}
+{% load waffle %}
+{% block title %}Bölüm özeti{% endblock %}
 {% block content %}
-<h1>Bölüm Paneli</h1>
-<p class="muted">{{ student_total }} öğrencinin PO ortalamaları. Ortalama, yalnızca o PO için verisi olan öğrencilerden hesaplanır.</p>
-
-<section class="card">
-  <h2>Program Outcome ortalamaları</h2>
-  <table class="po-table">
-    <thead><tr><th>PO</th><th>Başlık</th><th>Verisi olan öğrenci</th><th class="bar-col">Ortalama</th></tr></thead>
-    <tbody>
-    {% for po in po_summary %}
-      <tr>
-        <td><strong>{{ po.code }}</strong></td>
-        <td>{{ po.title }}</td>
-        <td>{{ po.students_with_data }}</td>
-        <td class="bar-col">
-          {% if po.average is None %}<span class="muted">veri yok</span>
-          {% else %}<div class="bar"><span style="width: {{ po.average|floatformat:0 }}%"></span></div><b>{{ po.average|floatformat:1 }}</b>{% endif %}
-        </td>
-      </tr>
-    {% endfor %}
-    </tbody>
-  </table>
+<div class="page-head"><div><h1>Bölüm özeti</h1><p>{{ student_total }} öğrencinin program çıktısı ortalamaları. Verisi olmayan öğrenci ortalamaya katılmaz.</p></div></div>
+<div class="cols">
+<section class="panel">
+  <h2>Program çıktıları</h2>
+  <table><thead><tr><th>Çıktı</th><th class="num">Puanı olan öğrenci</th><th class="num">Ortalama</th></tr></thead>
+  <tbody>{% for po in po_summary %}<tr><td><strong>{{ po.code }}</strong> {{ po.title }}</td><td class="num">{{ po.students_with_data }}</td><td class="num">{% if po.average is None %}<span class="muted">veri yok</span>{% else %}<strong>{{ po.average|floatformat:1 }}</strong>{% endif %}</td></tr>{% endfor %}</tbody></table>
 </section>
-
-<section class="card">
+<section class="panel">
   <h2>Dersler</h2>
-  <table>
-    <thead><tr><th>Ders</th><th>Öğretim üyesi</th><th>Öğrenci</th></tr></thead>
-    <tbody>
-    {% for c in courses %}
-      <tr><td><strong>{{ c.code }}</strong> {{ c.title }}</td>
-          <td>{{ c.instructor.get_full_name|default:"atanmadı" }}</td><td>{{ c.student_count }}</td></tr>
-    {% endfor %}
-    </tbody>
-  </table>
+  <table><thead><tr><th>Ders</th><th class="num">Öğrenci</th></tr></thead>
+  <tbody>{% for c in courses %}<tr><td><strong>{{ c.code }}</strong> {{ c.title }}<br><span class="muted small">{{ c.instructor.get_full_name|default:"Öğretim üyesi atanmadı" }}</span></td><td class="num">{{ c.student_count }}</td></tr>{% endfor %}</tbody></table>
 </section>
+</div>
 {% endblock %}
