@@ -1,4 +1,6 @@
+import threading
 from collections import defaultdict
+from contextlib import contextmanager
 from decimal import ROUND_HALF_UP, Decimal
 from typing import Dict, Iterable, Optional
 
@@ -16,6 +18,9 @@ from .models import (
 )
 
 TWO_PLACES = Decimal('0.01')
+
+# Ertelenmiş yeniden hesaplama için iş parçacığına özel durum (bkz. deferred_recalculation)
+_deferred = threading.local()
 
 
 def weighted_average(pairs: Iterable) -> Optional[Decimal]:
@@ -112,6 +117,42 @@ class POCalculatorService:
             cls.calculate_student_profile(student)
             count += 1
         return count
+
+    # --------------------------------------------------------------------------
+    # Toplu işlemlerde ertelenmiş hesaplama
+    # --------------------------------------------------------------------------
+    @classmethod
+    def request_recalculation(cls, student_ids: Iterable[int]) -> int:
+        """
+        Sinyallerin çağırdığı giriş noktası. Ertelenmiş blok içindeysek öğrencileri
+        listeye ekler; değilsek hemen hesaplar.
+        """
+        pending = getattr(_deferred, 'student_ids', None)
+        if pending is not None:
+            pending.update(student_ids)
+            return 0
+        return cls.recalculate_students(student_ids)
+
+    @classmethod
+    @contextmanager
+    def deferred_recalculation(cls):
+        """
+        Toplu not girişi / CSV yükleme / matris kaydı için: blok içindeki her değişiklikte
+        hesaplama yapılmaz; blok başarıyla bitince etkilenen her öğrenci BİR KEZ hesaplanır.
+        Blok hata verirse hesaplama yapılmaz (çağıranın transaction'ı zaten geri alınır).
+        Çağıranın transaction.atomic bloğu içinde kullanılmalıdır.
+        """
+        if getattr(_deferred, 'student_ids', None) is not None:
+            yield  # iç içe kullanım: dıştaki blok hesaplar
+            return
+        _deferred.student_ids = set()
+        try:
+            yield
+        except BaseException:
+            _deferred.student_ids = None
+            raise
+        student_ids, _deferred.student_ids = _deferred.student_ids, None
+        cls.recalculate_students(student_ids)
 
     # --------------------------------------------------------------------------
     # Değişiklikten etkilenen öğrenciler
