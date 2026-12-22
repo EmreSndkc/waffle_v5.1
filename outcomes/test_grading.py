@@ -91,6 +91,13 @@ class GradeEntryViewTests(GradingTestCase):
         self.assertContains(self.client.get(self.url), 'value="72,5"')
         self.assertContains(self.client.get(self.url), 'value="80"')
 
+    def test_crowded_course_can_be_saved(self):
+        self.login('hoca.yazilim')
+        data = {f'g-{n}-{self.assessments[0].pk}': '50' for n in range(100000, 101500)}
+        data[self.cell(self.assessments[0])] = '61'
+        self.assertRedirects(self.client.post(self.url, data), self.url)
+        self.assertEqual(self.score(self.assessments[0]), Decimal('61'))
+
     def test_blank_cell_deletes_grade_and_missing_cell_is_untouched(self):
         self.login('hoca.yazilim')
         first, second = self.assessments[:2]
