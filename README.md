@@ -86,6 +86,17 @@ Parola: `outcomes/management/commands/seed_demo.py` içindeki `DEMO_PASSWORD` (y
 
 `elif` hocanın örneğindeki öğrencidir (Midterm 90, Project 80): PO1 = 84.95 ≈ 85.0, PO2 = 82.86 ≈ 82.9, diğer PO'lar NULL (veri yok).
 
+### Ölçek verisi ve bakım komutları
+
+```bash
+python manage.py seed_large --students 500   # 5 ders ve 500 öğrenci ekler (seed_demo'dan sonra)
+python manage.py table_sizes                 # tablo başına satır, sütun, veri ve index boyutu (PostgreSQL)
+python manage.py refresh_summaries           # ders × PO özetini elle yeniler
+python manage.py refresh_summaries --rebuild # tüm PO puanlarını notlardan sıfırdan kurar
+```
+
+Ders × PO ortalamaları PostgreSQL'de materialized view'dır (`outcomes_course_po_summary`). Not kaydeden transaction commit olunca `REFRESH ... CONCURRENTLY` ile yenilenir. SQLite'ta aynı sorgu normal view olarak çalışır.
+
 ## Not girişi
 
 Öğretim üyesi **Derslerim → Not gir** sayfasında notları tablodan ya da CSV ile girer.

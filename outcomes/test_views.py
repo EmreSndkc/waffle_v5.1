@@ -1,7 +1,9 @@
 """Giriş, rol bazlı yönlendirme ve yetki testleri (seed_demo verisiyle)."""
 from decimal import Decimal
 
+from django.core.cache import cache
 from django.core.management import call_command
+from django.db import connection
 from django.test import TestCase
 from django.urls import reverse
 
@@ -14,6 +16,13 @@ class SeededTestCase(TestCase):
     @classmethod
     def setUpTestData(cls):
         call_command('seed_demo', password=PASSWORD, stdout=open('/dev/null', 'w'))
+
+    def _pre_setup(self):
+        super()._pre_setup()
+        # Test transaction'ı geri alınır ama cache alınmaz; önceki testin ortalaması kalmasın
+        cache.clear()
+        # seed_demo'nun commit sonrası işi test transaction'ında hiç çalışmaz; listede beklemesin
+        connection.run_on_commit = []
 
     def login(self, username):
         self.assertTrue(self.client.login(username=username, password=PASSWORD))
