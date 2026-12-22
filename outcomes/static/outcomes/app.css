@@ -55,3 +55,7 @@ button.link { border: 0; background: none; color: var(--bar); padding: 0; }
 .cell-error { color: #991b1b; font-size: 12px; margin-top: 2px; }
 button.primary.compact { width: auto; padding: 9px 18px; }
 .actions a { margin-right: 12px; white-space: nowrap; }
+.matrix th, .matrix td { text-align: center; padding: 6px; }
+.matrix th:first-child, .matrix td:first-child { text-align: left; min-width: 180px; }
+.matrix select { padding: 4px; border: 1px solid var(--line); border-radius: 6px; background: var(--card); color: var(--muted); }
+.matrix select.set { background: var(--bar-bg); color: var(--text); font-weight: 600; }

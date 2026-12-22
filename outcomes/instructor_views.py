@@ -2,14 +2,18 @@
 import csv
 
 from django.contrib import messages
+from django.db import transaction
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
 from .csv_import import REQUIRED_COLUMNS, parse_grade_csv
 from .grading import GradeChange, apply_grade_changes, parse_score
-from .models import StudentGrade, User
+from .models import Assessment_LO_Mapping, LO_PO_Mapping, ProgramOutcome, StudentGrade, User
 from .permissions import courses_visible_to, role_required
+from .services import POCalculatorService
+
+WEIGHT_CHOICES = range(0, 6)  # 0 = eşleme yok
 
 
 def get_own_course(request, course_id):
@@ -112,3 +116,82 @@ def grade_template(request, course_id):
         for assessment in assessments:
             writer.writerow([student.username, assessment.name, current.get((student.pk, assessment.pk), '')])
     return response
+
+
+@transaction.atomic
+def save_lo_po_weights(course, weights):
+    """
+    weights: {(lo_id, po_id): 0..5}. 0 eşlemeyi siler. Matris tek transaction'da yazılır,
+    dersten etkilenen her öğrenci bir kez yeniden hesaplanır. Değişen hücre sayısını döner.
+    """
+    existing = {
+        (m.learning_outcome_id, m.program_outcome_id): m
+        for m in LO_PO_Mapping.objects.select_for_update().filter(learning_outcome__course=course)
+    }
+    changed = 0
+    with POCalculatorService.deferred_recalculation():
+        for (lo_id, po_id), weight in weights.items():
+            mapping = existing.get((lo_id, po_id))
+            if weight == (mapping.weight if mapping else 0):
+                continue
+            changed += 1
+            if weight == 0:
+                mapping.delete()
+            elif mapping:
+                mapping.weight = weight
+                mapping.save()
+            else:
+                LO_PO_Mapping.objects.create(learning_outcome_id=lo_id, program_outcome_id=po_id, weight=weight)
+    return changed
+
+
+@role_required(User.Role.INSTRUCTOR)
+def lo_po_matrix(request, course_id):
+    """Dersin LO × PO ağırlık matrisi (0–5) ve değerlendirme → LO ağırlıkları (salt okunur)."""
+    course = get_own_course(request, course_id)
+    outcomes = list(course.learning_outcomes.order_by('code'))
+    program_outcomes = list(ProgramOutcome.objects.order_by('id'))
+
+    if request.method == 'POST':
+        weights, valid = {}, True
+        for lo in outcomes:
+            for po in program_outcomes:
+                raw = request.POST.get(f'w-{lo.pk}-{po.pk}')
+                if raw is None:
+                    continue  # formda gelmeyen hücreye dokunma
+                if raw in {str(choice) for choice in WEIGHT_CHOICES}:
+                    weights[lo.pk, po.pk] = int(raw)
+                else:
+                    valid = False
+        if valid:
+            changed = save_lo_po_weights(course, weights)
+            messages.success(request, f'Matris kaydedildi: {changed} ağırlık değişti.')
+        else:
+            messages.error(request, 'Ağırlıklar 0 ile 5 arasında tam sayı olmalı. Hiçbir değişiklik kaydedilmedi.')
+        return redirect('lo_po_matrix', course_id=course.pk)
+
+    saved = {
+        (m.learning_outcome_id, m.program_outcome_id): m.weight
+        for m in LO_PO_Mapping.objects.filter(learning_outcome__course=course)
+    }
+    lo_weights = {
+        (m.assessment_id, m.learning_outcome_id): m.weight
+        for m in Assessment_LO_Mapping.objects.filter(assessment__course=course)
+    }
+    return render(request, 'outcomes/lo_po_matrix.html', {
+        'course': course,
+        'program_outcomes': program_outcomes,
+        'outcomes': outcomes,
+        'choices': WEIGHT_CHOICES,
+        'rows': [
+            {'lo': lo, 'cells': [
+                {'name': f'w-{lo.pk}-{po.pk}', 'weight': saved.get((lo.pk, po.pk), 0), 'label': f'{lo.code} {po.code}'}
+                for po in program_outcomes
+            ]}
+            for lo in outcomes
+        ],
+        'assessment_rows': [
+            {'assessment': a, 'weights': [lo_weights.get((a.pk, lo.pk)) for lo in outcomes]}
+            for a in course.assessments.order_by('id')
+        ],
+    })

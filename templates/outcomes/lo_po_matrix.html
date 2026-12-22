@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}{{ course.code }} LO→PO matrisi{% endblock %}
+{% block content %}
+<p><a href="{% url 'instructor_dashboard' %}">← Derslerim</a></p>
+<h1>{{ course.code }} · LO→PO matrisi</h1>
+<p class="muted">Her Learning Outcome'ın Program Outcome'a katkısı: 1 (çok az) – 5 (çok yüksek), 0 = katkı yok. Kaydedince bu dersten notu olan öğrencilerin PO puanları yeniden hesaplanır.</p>
+
+<section class="card">
+{% if rows %}
+  <form method="post">
+    {% csrf_token %}
+    <div class="table-scroll">
+    <table class="matrix">
+      <thead><tr><th>LO</th>{% for po in program_outcomes %}<th title="{{ po.title }}">{{ po.code }}</th>{% endfor %}</tr></thead>
+      <tbody>
+      {% for row in rows %}
+        <tr>
+          <td><strong>{{ row.lo.code }}</strong> <span class="muted">{{ row.lo.description|truncatechars:60 }}</span></td>
+          {% for cell in row.cells %}
+          <td><select name="{{ cell.name }}" aria-label="{{ cell.label }}"{% if cell.weight %} class="set"{% endif %}>{% for w in choices %}<option value="{{ w }}"{% if w == cell.weight %} selected{% endif %}>{{ w }}</option>{% endfor %}</select></td>
+          {% endfor %}
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    </div>
+    <button type="submit" class="primary compact">Matrisi kaydet</button>
+  </form>
+{% else %}
+  <p class="muted">Bu derse henüz Learning Outcome eklenmemiş.</p>
+{% endif %}
+</section>
+
+{% if rows and assessment_rows %}
+<section class="card">
+  <h2>Değerlendirme → LO ağırlıkları</h2>
+  <p class="muted">Bu tablo yalnızca bilgi içindir; yönetim panelinden düzenlenir.</p>
+  <table class="matrix">
+    <thead><tr><th>Değerlendirme</th>{% for lo in outcomes %}<th>{{ lo.code }}</th>{% endfor %}</tr></thead>
+    <tbody>
+    {% for row in assessment_rows %}
+      <tr><td>{{ row.assessment.name }}</td>{% for w in row.weights %}<td>{{ w|default_if_none:"–" }}</td>{% endfor %}</tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endif %}
+{% endblock %}
