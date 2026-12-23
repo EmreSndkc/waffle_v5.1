@@ -68,12 +68,18 @@ Uygulama http://localhost:8000 adresinde açılır. Paneller replikadan okunur, 
 
 Her gece 03:00'te `backups/` klasörüne yedek alınır, son 7 gün saklanır. Geri yükleme: [docs/backup.md](docs/backup.md).
 
+### Canlı yayın
+
+`main` dalı testlerden geçince Render'da kendiliğinden yayına alınır (`.github/workflows/cd.yml`, `render.yaml`). Kurulum: [docs/deploy.md](docs/deploy.md).
+
 ### Ortam değişkenleri
 
 | Değişken | Tanımlı değilse | Açıklama |
 |---|---|---|
 | `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_HOST`, `POSTGRES_PORT` | SQLite (`db.sqlite3`) | Veritabanı |
 | `POSTGRES_REPLICA_HOST`, `POSTGRES_REPLICA_PORT` | Replika yok, her şey primary'den okunur | Okuma replikası |
+| `DATABASE_URL` | `POSTGRES_*` değişkenleri kullanılır | PostgreSQL bağlantısı tek adres olarak |
+| `DJANGO_HTTPS` | `false` | HTTPS proxy'si arkasında güvenli çerez ve yönlendirme |
 | `REDIS_URL` | Süreç içi bellek cache'i | Cache |
 | `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD` | E-postalar konsola yazılır | SMTP |
 | `MEDIA_ROOT` | `./media` | Yüklenen Excel/CSV ve syllabus PDF dosyaları |

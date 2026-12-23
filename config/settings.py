@@ -7,6 +7,7 @@ konsol e-postası ile çalışır; böylece demo için ek kurulum gerekmez.
 """
 import os
 from pathlib import Path
+from urllib.parse import unquote, urlsplit
 
 from django.core.exceptions import ImproperlyConfigured
 
@@ -25,6 +26,17 @@ SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY") or ("dev-only-insecure-key-chan
 if SECRET_KEY is None:
     raise ImproperlyConfigured("DJANGO_DEBUG=false iken DJANGO_SECRET_KEY zorunludur.")
 ALLOWED_HOSTS = [h for h in os.environ.get("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1").split(",") if h]
+if os.environ.get("RENDER_EXTERNAL_HOSTNAME"):  # Render, sitenin adresini kendisi verir
+    ALLOWED_HOSTS.append(os.environ["RENDER_EXTERNAL_HOSTNAME"])
+
+# Yalnızca HTTPS'i sonlandıran ve bu başlığı kendisi yazan bir proxy (Render) arkasında açılmalı
+if env_bool("DJANGO_HTTPS"):
+    SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+    SECURE_SSL_REDIRECT = True
+    SECURE_REDIRECT_EXEMPT = [r"^saglik/$"]
+    SECURE_HSTS_SECONDS = 24 * 60 * 60
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
 
 # ------------------------------------------------------------------------------
 # Uygulamalar
@@ -83,8 +95,18 @@ LOGIN_REDIRECT_URL = "home"
 LOGOUT_REDIRECT_URL = "login"
 
 # ------------------------------------------------------------------------------
-# Veritabanı: POSTGRES_DB tanımlıysa PostgreSQL, değilse SQLite
+# Veritabanı: DATABASE_URL ya da POSTGRES_DB tanımlıysa PostgreSQL, değilse SQLite
 # ------------------------------------------------------------------------------
+if os.environ.get("DATABASE_URL"):  # hosting firmaları bağlantıyı tek adres olarak verir
+    _url = urlsplit(os.environ["DATABASE_URL"])
+    os.environ.update({
+        "POSTGRES_DB": unquote(_url.path.lstrip("/")),
+        "POSTGRES_USER": unquote(_url.username or ""),
+        "POSTGRES_PASSWORD": unquote(_url.password or ""),
+        "POSTGRES_HOST": _url.hostname or "localhost",
+        "POSTGRES_PORT": str(_url.port or 5432),
+    })
+
 if os.environ.get("POSTGRES_DB"):
     from django.db.backends.postgresql.psycopg_any import IsolationLevel
 

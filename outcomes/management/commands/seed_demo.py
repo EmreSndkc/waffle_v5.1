@@ -3,10 +3,12 @@ Demo verisi:  python manage.py seed_demo
 
 Tekrar çalıştırılabilir (idempotent): var olan kayıtları günceller, kopya üretmez.
 """
+import os
 import random
 from decimal import Decimal
 
 from django.contrib.auth.models import Group, Permission
+from django.core.management import call_command
 from django.core.management.base import BaseCommand
 from django.db import transaction
 
@@ -129,10 +131,16 @@ class Command(BaseCommand):
     help = 'Demo verisi yükler: 11 PO, 3 ders, LO/değerlendirme/eşlemeler, her rol için kullanıcı, hocanın örneği.'
 
     def add_arguments(self, parser):
-        parser.add_argument('--password', default=DEMO_PASSWORD, help='Demo kullanıcılarının parolası')
+        parser.add_argument('--password', default=os.environ.get('DEMO_PASSWORD') or DEMO_PASSWORD,
+                            help='Demo kullanıcılarının parolası (ya da DEMO_PASSWORD ortam değişkeni)')
+        parser.add_argument('--if-empty', action='store_true', help='Veritabanında ders varsa hiçbir şey yapma')
+        parser.add_argument('--students', type=int, default=0, help='seed_large ile bu kadar öğrenci daha ekle')
 
     @transaction.atomic
     def handle(self, *args, **options):
+        if options['if_empty'] and Course.objects.exists():
+            self.stdout.write('Veritabanı dolu, demo verisi yüklenmedi.')
+            return
         password = options['password']
 
         for code, title, description in PROGRAM_OUTCOMES:
@@ -206,6 +214,8 @@ class Command(BaseCommand):
         self.stdout.write('Demo kullanıcıları: ' + ', '.join(
             f'{u.username} ({u.role})' for u in User.objects.order_by('role', 'username')
         ))
+        if options['students']:
+            call_command('seed_large', students=options['students'], stdout=self.stdout)
 
     def _seed_user(self, username, first, last, role, password, **extra):
         user, _ = User.objects.update_or_create(

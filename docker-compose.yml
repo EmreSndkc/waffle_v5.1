@@ -69,7 +69,6 @@ services:
   web:
     build: .
     restart: unless-stopped
-    command: sh -c "python manage.py migrate --noinput && exec gunicorn config.wsgi --bind 0.0.0.0:8000 --workers 3 --access-logfile -"
     ports: ["8000:8000"]
     environment:
       DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:-local-only-secret}
@@ -87,7 +86,7 @@ services:
       db-replica: {condition: service_healthy}
       redis: {condition: service_started}
     healthcheck:
-      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8000/giris/', timeout=3)"]
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8000/saglik/', timeout=3)"]
       interval: 3s
       timeout: 5s
       retries: 40
