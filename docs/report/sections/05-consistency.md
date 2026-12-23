@@ -34,6 +34,8 @@ locked = User.objects.select_for_update().filter(pk=student.pk).first()
 
 `ConcurrentGradeTests` bunu iki gerçek PostgreSQL bağlantısıyla dener: ikinci kaydın beklediğini ve sonucun iki notu da içerdiğini doğrular.
 
+CSV önizlemesinde farklı bir yöntem kullanılır. Hoca önizlemeye dakikalarca bakabilir; o süre boyunca satır kilitlemek diğer kayıtları bekletirdi. Bunun yerine önizlemede görülen eski notlar onayla birlikte gelir ve yazmadan hemen önce, satır kilitliyken karşılaştırılır. Biri bile değişmişse hiçbir not yazılmaz (optimistic concurrency control).
+
 ### Replika ve kendi yazdığını okuma
 
 Replika asenkrondur, yani diğer kullanıcılar yeni notu kısa bir gecikmeyle görebilir (eventual consistency). Notu giren kişi için bu kabul edilmez: kayıttan sonra primary'nin WAL konumu bir çereze yazılır, replika o konuma yetişmediyse sayfa primary'den okunur.

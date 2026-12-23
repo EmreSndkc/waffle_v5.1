@@ -113,6 +113,8 @@ Ders × PO ortalamaları PostgreSQL'de materialized view'dır (`outcomes_course_
 
 CSV sütunları: `username, assessment, score`. Sayfadaki şablon, dersin öğrencileri ve değerlendirmeleriyle dolu gelir; Türkçe Excel'in kaydettiği CSV (`;` ayırıcı, `85,5`) de kabul edilir.
 
+CSV yükleme iki adımdır: önizlemede eski ve yeni notlar yan yana görünür, hoca onaylayınca yazılır. Önizleme ile onay arasında aynı notlardan biri değişmişse hiçbir şey yazılmaz ve hoca uyarılır.
+
 Kayıt tek transaction'dır: önce bütün girdiler doğrulanır, tek bir hata varsa hiçbir not yazılmaz ve hatalar satır numarasıyla listelenir. PO puanları etkilenen her öğrenci için bir kez yeniden hesaplanır.
 
 ## LO→PO matrisi
