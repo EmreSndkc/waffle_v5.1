@@ -1,0 +1,37 @@
+{% load static %}<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Program çıktıları{% endblock %} | Waffle</title>
+  <link rel="icon" href="{% static 'outcomes/icon.svg' %}" type="image/svg+xml">
+  <link rel="stylesheet" href="{% static 'outcomes/app.css' %}">
+  <script src="{% static 'outcomes/app.js' %}" defer></script>
+</head>
+<body>
+{% block page %}
+  <header class="topbar"><div class="topbar-in">
+    <a class="brand" href="{% url 'home' %}">{% include "_logo.html" %}Waffle</a>
+    {% if user.is_authenticated %}
+      {% with here=request.resolver_match.url_name %}
+      <nav aria-label="Ana menü">
+        {% if user.role == 'STUDENT' %}<a href="{% url 'student_dashboard' %}"{% if here == 'student_dashboard' %} aria-current="page"{% endif %}>PO profilim</a>{% endif %}
+        {% if user.role == 'INSTRUCTOR' %}<a href="{% url 'instructor_dashboard' %}" aria-current="page">Derslerim</a>{% endif %}
+        {% if user.role == 'DEPT_HEAD' %}<a href="{% url 'department_dashboard' %}"{% if here == 'department_dashboard' %} aria-current="page"{% endif %}>Bölüm özeti</a>
+        <a href="{% url 'student_list' %}"{% if here == 'student_list' or here == 'student_detail' %} aria-current="page"{% endif %}>Öğrenciler</a>{% endif %}
+        {% if user.is_staff %}<a href="{% url 'admin:index' %}">Yönetim</a>{% endif %}
+      </nav>
+      {% endwith %}
+      <div class="who">
+        <div>{{ user.get_full_name|default:user.username }}<small>{{ user.get_role_display }}</small></div>
+        <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button type="submit">Çıkış yap</button></form>
+      </div>
+    {% endif %}
+  </div></header>
+  <main>
+    {% for message in messages %}<div class="alert alert-{{ message.tags }}" role="status">{{ message }}</div>{% endfor %}
+    {% block content %}{% endblock %}
+  </main>
+{% endblock %}
+</body>
+</html>

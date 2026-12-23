@@ -13,10 +13,50 @@ from .models import (
     StudentPOSnapshot,
     User,
 )
+from .permissions import courses_visible_to, is_scoped_instructor
 
 admin.site.site_header = 'Waffle 5.1 — PO Yönetim Sistemi'
 admin.site.site_title = 'Waffle 5.1'
 admin.site.index_title = 'Yönetim'
+
+
+# ------------------------------------------------------------------------------
+# Öğretim üyesi kapsamı: hoca admin panelinde yalnızca kendi derslerinin verisini görür
+# ------------------------------------------------------------------------------
+class InstructorScopedAdmin(admin.ModelAdmin):
+    """
+    course_path: modelden derse giden alan yolu (Course için '', LO için 'course',
+    not için 'assessment__course' ...). Bölüm başkanı ve yönetici tüm veriyi görür.
+    """
+    course_path = 'course'
+
+    def get_queryset(self, request):
+        qs = super().get_queryset(request)
+        if not is_scoped_instructor(request.user):
+            return qs
+        prefix = f'{self.course_path}__' if self.course_path else ''
+        return qs.filter(**{f'{prefix}instructor': request.user}).distinct()
+
+    def formfield_for_foreignkey(self, db_field, request, **kwargs):
+        if is_scoped_instructor(request.user):
+            own = courses_visible_to(request.user)
+            if db_field.name == 'course':
+                kwargs['queryset'] = own
+            elif db_field.name == 'assessment':
+                kwargs['queryset'] = Assessment.objects.filter(course__in=own)
+            elif db_field.name == 'learning_outcome':
+                kwargs['queryset'] = LearningOutcome.objects.filter(course__in=own)
+            elif db_field.name == 'student':
+                kwargs['queryset'] = User.objects.filter(
+                    role=User.Role.STUDENT, enrollments__course__in=own
+                ).distinct()
+        return super().formfield_for_foreignkey(db_field, request, **kwargs)
+
+    def get_autocomplete_fields(self, request):
+        # Hoca kullanıcı listesini göremez; arama kutusu yerine kendi öğrencilerinden oluşan liste çıkar
+        if is_scoped_instructor(request.user):
+            return ()
+        return super().get_autocomplete_fields(request)
 
 
 # ------------------------------------------------------------------------------
@@ -79,7 +119,8 @@ class ProgramOutcomeAdmin(admin.ModelAdmin):
 
 
 @admin.register(Course)
-class CourseAdmin(admin.ModelAdmin):
+class CourseAdmin(InstructorScopedAdmin):
+    course_path = ''
     list_display = ('code', 'title', 'term', 'instructor', 'student_count')
     list_filter = ('term', 'instructor')
     search_fields = ('code', 'title')
@@ -92,7 +133,7 @@ class CourseAdmin(admin.ModelAdmin):
 
 
 @admin.register(Enrollment)
-class EnrollmentAdmin(admin.ModelAdmin):
+class EnrollmentAdmin(InstructorScopedAdmin):
     list_display = ('student', 'course', 'enrolled_at')
     list_filter = ('course',)
     search_fields = ('student__username', 'student__first_name', 'student__last_name', 'student__student_number')
@@ -101,7 +142,7 @@ class EnrollmentAdmin(admin.ModelAdmin):
 
 
 @admin.register(LearningOutcome)
-class LearningOutcomeAdmin(admin.ModelAdmin):
+class LearningOutcomeAdmin(InstructorScopedAdmin):
     list_display = ('code', 'course', 'description')
     list_filter = ('course',)
     search_fields = ('code', 'description', 'course__code')
@@ -110,7 +151,8 @@ class LearningOutcomeAdmin(admin.ModelAdmin):
 
 
 @admin.register(LO_PO_Mapping)
-class LOPOMappingAdmin(admin.ModelAdmin):
+class LOPOMappingAdmin(InstructorScopedAdmin):
+    course_path = 'learning_outcome__course'
     list_display = ('learning_outcome', 'program_outcome', 'weight')
     list_editable = ('weight',)
     list_filter = ('program_outcome', 'learning_outcome__course', 'weight')
@@ -122,7 +164,7 @@ class LOPOMappingAdmin(admin.ModelAdmin):
 # Değerlendirmeler ve notlar
 # ------------------------------------------------------------------------------
 @admin.register(Assessment)
-class AssessmentAdmin(admin.ModelAdmin):
+class AssessmentAdmin(InstructorScopedAdmin):
     list_display = ('name', 'course', 'max_score', 'grade_count')
     list_filter = ('course',)
     search_fields = ('name', 'course__code')
@@ -135,7 +177,8 @@ class AssessmentAdmin(admin.ModelAdmin):
 
 
 @admin.register(Assessment_LO_Mapping)
-class AssessmentLOMappingAdmin(admin.ModelAdmin):
+class AssessmentLOMappingAdmin(InstructorScopedAdmin):
+    course_path = 'assessment__course'
     list_display = ('assessment', 'learning_outcome', 'weight')
     list_editable = ('weight',)
     list_filter = ('assessment__course',)
@@ -144,7 +187,8 @@ class AssessmentLOMappingAdmin(admin.ModelAdmin):
 
 
 @admin.register(StudentGrade)
-class StudentGradeAdmin(admin.ModelAdmin):
+class StudentGradeAdmin(InstructorScopedAdmin):
+    course_path = 'assessment__course'
     list_display = ('student', 'assessment', 'score', 'updated_at')
     list_editable = ('score',)
     list_filter = ('assessment__course', 'assessment')
@@ -158,7 +202,8 @@ class StudentGradeAdmin(admin.ModelAdmin):
 # Ön hesaplanmış PO profili: yalnızca okunur, hesaplama servisi yazar
 # ------------------------------------------------------------------------------
 @admin.register(StudentPOSnapshot)
-class StudentPOSnapshotAdmin(admin.ModelAdmin):
+class StudentPOSnapshotAdmin(InstructorScopedAdmin):
+    course_path = 'student__enrollments__course'
     list_display = ('student', 'program_outcome', 'score_display', 'calculated_at')
     list_filter = ('program_outcome',)
     search_fields = ('student__username', 'student__first_name', 'student__last_name', 'student__student_number')

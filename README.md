@@ -44,7 +44,7 @@ python manage.py createsuperuser
 python manage.py runserver
 ```
 
-Yönetim paneli: http://127.0.0.1:8000/admin/
+Uygulama: http://127.0.0.1:8000/ (giriş yapınca rolünüzün paneli açılır) · Yönetim paneli: http://127.0.0.1:8000/admin/
 
 ### PostgreSQL ile
 
@@ -57,11 +57,29 @@ set -a; source .env; set +a
 python manage.py migrate
 ```
 
+### Docker ile (primary + okuma replikası + Redis)
+
+```bash
+docker compose up --build --wait
+docker compose exec web python manage.py seed_demo --password demo-parola-2026
+```
+
+Uygulama http://localhost:8000 adresinde açılır. Paneller replikadan okunur, yazmalar primary'ye gider; sunuculardan biri kapansa da paneller çalışır. Nasıl çalıştığı ve sunum adımları: [docs/replication.md](docs/replication.md).
+
+Her gece 03:00'te `backups/` klasörüne yedek alınır, son 7 gün saklanır. Geri yükleme: [docs/backup.md](docs/backup.md).
+
+### Canlı yayın
+
+`main` dalı testlerden geçince Render'da kendiliğinden yayına alınır (`.github/workflows/cd.yml`, `render.yaml`). Kurulum: [docs/deploy.md](docs/deploy.md).
+
 ### Ortam değişkenleri
 
 | Değişken | Tanımlı değilse | Açıklama |
 |---|---|---|
 | `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_HOST`, `POSTGRES_PORT` | SQLite (`db.sqlite3`) | Veritabanı |
+| `POSTGRES_REPLICA_HOST`, `POSTGRES_REPLICA_PORT` | Replika yok, her şey primary'den okunur | Okuma replikası |
+| `DATABASE_URL` | `POSTGRES_*` değişkenleri kullanılır | PostgreSQL bağlantısı tek adres olarak |
+| `DJANGO_HTTPS` | `false` | HTTPS proxy'si arkasında güvenli çerez ve yönlendirme |
 | `REDIS_URL` | Süreç içi bellek cache'i | Cache |
 | `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD` | E-postalar konsola yazılır | SMTP |
 | `MEDIA_ROOT` | `./media` | Yüklenen Excel/CSV ve syllabus PDF dosyaları |
@@ -86,17 +104,50 @@ Parola: `outcomes/management/commands/seed_demo.py` içindeki `DEMO_PASSWORD` (y
 
 `elif` hocanın örneğindeki öğrencidir (Midterm 90, Project 80): PO1 = 84.95 ≈ 85.0, PO2 = 82.86 ≈ 82.9, diğer PO'lar NULL (veri yok).
 
+### Ölçek verisi ve bakım komutları
+
+```bash
+python manage.py seed_large --students 500   # 5 ders ve 500 öğrenci ekler (seed_demo'dan sonra)
+python manage.py table_sizes                 # tablo başına satır, sütun, veri ve index boyutu (PostgreSQL)
+python manage.py refresh_summaries           # ders × PO özetini elle yeniler
+python manage.py refresh_summaries --rebuild # tüm PO puanlarını notlardan sıfırdan kurar
+```
+
+Ders × PO ortalamaları PostgreSQL'de materialized view'dır (`outcomes_course_po_summary`). Not kaydeden transaction commit olunca `REFRESH ... CONCURRENTLY` ile yenilenir. SQLite'ta aynı sorgu normal view olarak çalışır.
+
+## Not girişi
+
+Öğretim üyesi **Derslerim → Not gir** sayfasında notları tablodan ya da CSV ile girer.
+
+CSV sütunları: `username, assessment, score`. Sayfadaki şablon, dersin öğrencileri ve değerlendirmeleriyle dolu gelir; Türkçe Excel'in kaydettiği CSV (`;` ayırıcı, `85,5`) de kabul edilir.
+
+CSV yükleme iki adımdır: önizlemede eski ve yeni notlar yan yana görünür, hoca onaylayınca yazılır. Önizleme ile onay arasında aynı notlardan biri değişmişse hiçbir şey yazılmaz ve hoca uyarılır.
+
+Kayıt tek transaction'dır: önce bütün girdiler doğrulanır, tek bir hata varsa hiçbir not yazılmaz ve hatalar satır numarasıyla listelenir. PO puanları etkilenen her öğrenci için bir kez yeniden hesaplanır.
+
+## LO→PO matrisi
+
+**Derslerim → LO→PO matrisi** sayfasında her Learning Outcome'ın 11 PO'ya katkısı 0–5 arası seçilir (0 = katkı yok). Kaydedince dersten notu olan öğrencilerin PO puanları güncellenir.
+
+## Bölüm başkanı ekranları
+
+- **Bölüm özeti:** ders × PO ısı haritası, her PO için ortalama ve eşiğin (60) altında kalan öğrenci sayısı.
+- **Öğrenciler:** ada/numaraya göre arama; bir PO seçilince eşiğin altındakiler en düşükten başlayarak listelenir.
+- **Öğrenci raporu:** öğrencinin PO profili; "Yazdır veya PDF kaydet" ile A4 rapor olur.
+
 ## Testler
 
 ```bash
 python manage.py test
 ```
 
+GitHub Actions aynı testleri her push ve PR'da SQLite ve PostgreSQL üzerinde çalıştırır (`.github/workflows/ci.yml`).
+
 ## Git düzeni
 
 `main` (demo edilebilir) ← `develop` ← `feature/<kısa-ad>`. Conventional commits (`feat:`, `fix:`, `docs:`, `test:`, `chore:`).
 
-## Ekip — Waffle 5.1 fast (high)
+## Ekip — Waffle 5.1
 
 | Üye | Kod | Diyagram |
 |---|---|---|

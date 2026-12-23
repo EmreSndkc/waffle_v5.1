@@ -1,0 +1,58 @@
+# CD: main'e giren kod önce bütün testlerden geçer, sonra Render'da yayına alınır.
+# Gerekenler (Settings → Secrets and variables → Actions), bkz. docs/deploy.md:
+#   secret    RENDER_DEPLOY_HOOK_URL   Render'daki servisin deploy adresi
+#   variable  SITE_URL                 örn. https://waffle.onrender.com
+name: CD
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: production
+  cancel-in-progress: false
+
+jobs:
+  ci:
+    name: CI
+    uses: ./.github/workflows/ci.yml
+
+  deploy:
+    name: Deploy to Render
+    needs: ci
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    environment:
+      name: production
+      url: ${{ vars.SITE_URL }}
+    env:
+      DEPLOY_HOOK: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
+      SITE_URL: ${{ vars.SITE_URL }}
+    steps:
+      - name: Start the deploy
+        id: start
+        run: |
+          if [ -z "$DEPLOY_HOOK" ] || [ -z "$SITE_URL" ]; then
+            echo "::warning::RENDER_DEPLOY_HOOK_URL ya da SITE_URL tanımlı değil, yayın atlandı."
+            exit 0
+          fi
+          curl --fail --silent --show-error --output /dev/null --request POST "$DEPLOY_HOOK&ref=$GITHUB_SHA"
+          echo "started=true" >> "$GITHUB_OUTPUT"
+
+      - name: Wait until this commit is live
+        if: steps.start.outputs.started == 'true'
+        run: |
+          for attempt in $(seq 80); do
+            if curl --silent --max-time 10 "${SITE_URL%/}/saglik/" | grep --quiet "$GITHUB_SHA"; then
+              echo "Yayında: $SITE_URL ($GITHUB_SHA)" | tee -a "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+            sleep 15
+          done
+          echo "::error::Yeni sürüm 20 dakikada açılmadı. Eski sürüm yayında kalır; Render günlüğüne bakın."
+          exit 1

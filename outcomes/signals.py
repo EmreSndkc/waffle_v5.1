@@ -7,8 +7,9 @@ silinince yalnızca etkilenen öğrencilerin PO snapshot'ları yeniden hesaplan�
 from django.db.models.signals import post_delete, post_save
 from django.dispatch import receiver
 
-from .models import Assessment_LO_Mapping, LO_PO_Mapping, StudentGrade, User
+from .models import Assessment, Assessment_LO_Mapping, LO_PO_Mapping, StudentGrade, User
 from .services import POCalculatorService
+from .summaries import refresh_summaries_on_commit
 
 
 def _student_is_being_deleted(origin) -> bool:
@@ -20,14 +21,15 @@ def _student_is_being_deleted(origin) -> bool:
 def recalculate_on_grade_save(sender, instance, raw=False, **kwargs):
     if raw:  # loaddata: fixture yüklenirken hesaplama yapma
         return
-    POCalculatorService.calculate_student_profile(instance.student)
+    POCalculatorService.request_recalculation([instance.student_id])
 
 
 @receiver(post_delete, sender=StudentGrade)
 def recalculate_on_grade_delete(sender, instance, origin=None, **kwargs):
     if _student_is_being_deleted(origin):
+        refresh_summaries_on_commit()
         return
-    POCalculatorService.recalculate_students([instance.student_id])
+    POCalculatorService.request_recalculation([instance.student_id])
 
 
 @receiver(post_save, sender=Assessment_LO_Mapping)
@@ -35,7 +37,7 @@ def recalculate_on_grade_delete(sender, instance, origin=None, **kwargs):
 def recalculate_on_assessment_mapping_change(sender, instance, raw=False, **kwargs):
     if raw:
         return
-    POCalculatorService.recalculate_students(
+    POCalculatorService.request_recalculation(
         POCalculatorService.students_with_grades_for_assessment(instance.assessment_id)
     )
 
@@ -45,6 +47,16 @@ def recalculate_on_assessment_mapping_change(sender, instance, raw=False, **kwar
 def recalculate_on_lo_po_mapping_change(sender, instance, raw=False, **kwargs):
     if raw:
         return
-    POCalculatorService.recalculate_students(
+    POCalculatorService.request_recalculation(
         POCalculatorService.students_with_grades_for_lo(instance.learning_outcome_id)
+    )
+
+
+@receiver(post_save, sender=Assessment)
+def recalculate_on_max_score_change(sender, instance, created=False, raw=False, **kwargs):
+    """Tam puan değişirse (örn. 100 → 50) o değerlendirmeden notu olan öğrenciler yeniden hesaplanır."""
+    if raw or created:
+        return
+    POCalculatorService.request_recalculation(
+        POCalculatorService.students_with_grades_for_assessment(instance.pk)
     )

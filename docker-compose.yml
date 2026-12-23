@@ -1,0 +1,96 @@
+# Üretime benzer kurulum:  docker compose up --build --wait   →  http://localhost:8000
+#
+#   web ──yazma──▶ db-primary ──WAL akışı──▶ db-replica
+#    └────okuma (paneller)───────────────────────┘
+#
+# Parolalar yalnızca yerel deneme içindir; gerçek kurulumda ortam değişkeniyle verin.
+name: waffle
+
+x-postgres: &postgres
+  image: postgres:16
+  restart: unless-stopped
+  environment: &postgres-env
+    POSTGRES_DB: waffle
+    POSTGRES_USER: waffle
+    POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-waffle-local}
+    REPLICATION_PASSWORD: ${REPLICATION_PASSWORD:-replica-local}
+  healthcheck:
+    test: pg_isready -h 127.0.0.1 -U waffle -d waffle
+    interval: 2s
+    timeout: 3s
+    retries: 30
+
+services:
+  db-primary:
+    <<: *postgres
+    # wal_keep_size: replika kısa süre kapalı kalırsa kaldığı yerden devam edebilsin
+    command: postgres -c wal_level=replica -c max_wal_senders=5 -c wal_keep_size=256MB
+    volumes:
+      - primary-data:/var/lib/postgresql/data
+      - ./ops/primary-init.sh:/docker-entrypoint-initdb.d/primary-init.sh:ro
+
+  db-replica:
+    <<: *postgres
+    user: postgres
+    entrypoint: /ops/replica-start.sh
+    environment:
+      <<: *postgres-env
+      PRIMARY_HOST: db-primary
+    depends_on:
+      db-primary: {condition: service_healthy}
+    volumes:
+      - replica-data:/var/lib/postgresql/data
+      - ./ops/replica-start.sh:/ops/replica-start.sh:ro
+
+  backup:
+    <<: *postgres
+    entrypoint: /ops/backup.sh
+    environment:
+      TZ: Europe/Istanbul
+      PGUSER: waffle
+      PGPASSWORD: ${POSTGRES_PASSWORD:-waffle-local}
+      PGDATABASE: waffle
+    depends_on:
+      web: {condition: service_healthy}  # ilk yedek tablolar kurulduktan sonra alınsın
+    volumes:
+      - ./backups:/backups
+      - ./ops:/ops:ro
+    healthcheck:
+      test: find /backups -name 'waffle-*.dump' -mmin -1500 | grep -q .
+      interval: 5s
+      timeout: 3s
+      retries: 30
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: redis-server --save "" --appendonly no --maxmemory 64mb --maxmemory-policy allkeys-lru
+
+  web:
+    build: .
+    restart: unless-stopped
+    ports: ["8000:8000"]
+    environment:
+      DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:-local-only-secret}
+      DJANGO_DEBUG: "false"
+      DJANGO_ALLOWED_HOSTS: ${DJANGO_ALLOWED_HOSTS:-localhost,127.0.0.1}
+      POSTGRES_DB: waffle
+      POSTGRES_USER: waffle
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-waffle-local}
+      # Devralmada değişir, bkz. docs/replication.md
+      POSTGRES_HOST: ${PRIMARY:-db-primary}
+      POSTGRES_REPLICA_HOST: ${REPLICA-db-replica}
+      REDIS_URL: redis://redis:6379/1
+    depends_on:
+      db-primary: {condition: service_healthy}
+      db-replica: {condition: service_healthy}
+      redis: {condition: service_started}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8000/saglik/', timeout=3)"]
+      interval: 3s
+      timeout: 5s
+      retries: 40
+
+volumes:
+  primary-data:
+  replica-data:

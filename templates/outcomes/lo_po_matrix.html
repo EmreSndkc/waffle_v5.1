@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}{{ course.code }} LO→PO matrisi{% endblock %}
+{% block content %}
+{% include "outcomes/_course_head.html" with tab='matrix' %}
+<section class="panel">
+{% if rows %}
+  <h2>Kazanımların program çıktılarına katkısı</h2>
+  <p class="muted">1 çok az, 5 çok yüksek katkı demektir; 0 katkı yok. Kaydedince bu dersten notu olan öğrencilerin PO puanları yeniden hesaplanır.</p>
+  <form method="post" data-unsaved>
+    {% csrf_token %}
+    <div class="scroll"><table class="matrix">
+      <thead><tr><th>Ders kazanımı (LO)</th>{% for po in program_outcomes %}<th title="{{ po.title }}">{{ po.code }}</th>{% endfor %}</tr></thead>
+      <tbody>
+      {% for row in rows %}
+        <tr>
+          <td><strong>{{ row.lo.code }}</strong> {{ row.lo.description }}</td>
+          {% for cell in row.cells %}<td><select name="{{ cell.name }}" aria-label="{{ cell.label }}" class="w{{ cell.weight }}">{% for w in choices %}<option value="{{ w }}"{% if w == cell.weight %} selected{% endif %}>{{ w }}</option>{% endfor %}</select></td>{% endfor %}
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table></div>
+    <div class="form-foot"><button type="submit" class="btn">Matrisi kaydet</button><span class="muted small" data-unsaved-count role="status">Tüm değişiklikler kayıtlı</span></div>
+  </form>
+{% else %}<p class="empty">Bu derse henüz kazanım (LO) eklenmemiş. <a href="{% url 'admin:outcomes_learningoutcome_add' %}">Yönetim panelinden ekleyin</a>.</p>{% endif %}
+</section>
+{% if rows and assessment_rows %}
+<section class="panel">
+  <h2>Değerlendirmelerin kazanımlara ağırlığı</h2>
+  <p class="muted">Yönetim panelinden düzenlenir.</p>
+  <div class="scroll"><table class="matrix">
+    <thead><tr><th>Değerlendirme</th>{% for lo in outcomes %}<th>{{ lo.code }}</th>{% endfor %}</tr></thead>
+    <tbody>{% for row in assessment_rows %}<tr><td>{{ row.assessment.name }}</td>{% for w in row.weights %}<td>{{ w|default_if_none:"" }}</td>{% endfor %}</tr>{% endfor %}</tbody>
+  </table></div>
+</section>
+{% endif %}
+{% endblock %}

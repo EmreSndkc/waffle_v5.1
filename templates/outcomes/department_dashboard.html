@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% load waffle %}
+{% block title %}Bölüm özeti{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Bölüm özeti</h1>
+    <p>{{ student_total }} öğrenci, {{ heatmap|length }} ders. {% if uncovered %}{% for po in uncovered %}{{ po.code }}{% if not forloop.last %}, {% endif %}{% endfor %} için henüz hiçbir dersten puan yok.{% else %}11 program çıktısının hepsi en az bir dersle ölçülüyor.{% endif %}</p>
+  </div>
+  <button type="button" class="btn quiet no-print" data-print>Yazdır veya PDF kaydet</button>
+</div>
+
+<section class="panel">
+  <div class="panel-head"><h2>Hangi ders hangi çıktıyı ne kadar karşılıyor?</h2>{% heat_legend %}</div>
+  <div class="scroll"><table class="heatmap">
+    <thead><tr><th>Ders</th>{% for po in overview %}<th scope="col" title="{{ po.title }}">{{ po.code }}</th>{% endfor %}</tr></thead>
+    <tbody>
+    {% for course, cells in heatmap %}
+      <tr>
+        <th scope="row"><strong>{{ course.code }}</strong> {{ course.title }}<br><span class="muted small">{{ course.instructor.get_full_name|default:"Öğretim üyesi atanmadı" }}</span></th>
+        {% for po, row in cells %}{% if row %}<td class="{{ row.average|heat }}" title="{{ course.code }}, {{ po.code }} {{ po.title }}: ortalama {{ row.average|floatformat:1 }}, {{ row.student_count }} öğrenci">{{ row.average|floatformat:0 }}</td>{% else %}<td class="hn"><span class="sr">veri yok</span></td>{% endif %}{% endfor %}
+      </tr>
+    {% empty %}<tr><td colspan="12" class="empty">Henüz ders yok. <a href="{% url 'admin:outcomes_course_add' %}">Ders ekleyin</a>.</td></tr>{% endfor %}
+    </tbody>
+  </table></div>
+</section>
+
+<section class="panel">
+  <h2>Program çıktıları</h2>
+  <p class="muted">Eşik {{ threshold }}. Sayıya tıklayınca o çıktıda eşiğin altında kalan öğrenciler açılır.</p>
+  <div class="scroll"><table>
+    <thead><tr><th>Çıktı</th><th class="num">Ortalama</th><th class="num wide">Puanı olan</th><th class="num">Eşiğin altında</th></tr></thead>
+    <tbody>
+    {% for po in overview %}
+      <tr>
+        <td><strong>{{ po.code }}</strong> {{ po.title }}</td>
+        {% if po.measured %}
+        <td class="num"><strong>{{ po.average|floatformat:1 }}</strong></td>
+        <td class="num wide">{{ po.measured }}</td>
+        <td class="num">{% if po.below %}<a class="below" href="{% url 'student_list' %}?po={{ po.code }}&amp;esik={{ threshold }}">{{ po.below }}<span class="wide"> öğrenci</span></a> <span class="muted">(%{{ po.below_percent }})</span>{% else %}yok{% endif %}</td>
+        {% else %}<td class="num muted" colspan="3">Bu çıktıyı ölçen ders yok</td>{% endif %}
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+</section>
+{% endblock %}

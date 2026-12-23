@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}{{ course.code }} notları{% endblock %}
+{% block content %}
+{% include "outcomes/_course_head.html" with tab='grades' %}
+{% if rows and assessments %}
+<section class="panel">
+  <h2>Not girişi</h2>
+  <p class="muted">Boş hücre "not yok" demektir, 0 sayılmaz. Bir hücre bile hatalıysa hiçbir not kaydedilmez.</p>
+  <form method="post" data-unsaved>
+    {% csrf_token %}
+    {% if rows|length > 15 %}<p style="margin-bottom:16px"><input type="search" data-filter=".grades tbody tr" placeholder="Öğrenci ara" aria-label="Tabloda öğrenci ara"> <span class="muted small">{{ rows|length }} öğrenci</span></p>{% endif %}
+    <div class="scroll"><table class="grades">
+      <thead><tr><th>Öğrenci</th>{% for a in assessments %}<th class="g num">{{ a.name }} / {{ a.max_score|floatformat }}</th>{% endfor %}</tr></thead>
+      <tbody>
+      {% for row in rows %}
+        <tr>
+          <td>{{ row.student.get_full_name|default:row.student.username }} <span class="muted small">{{ row.student.student_number|default:'' }}</span></td>
+          {% for cell in row.cells %}<td class="g num"><input type="text" inputmode="decimal" autocomplete="off" name="{{ cell.name }}" value="{{ cell.value }}" aria-label="{{ cell.label }}"{% if cell.error %} class="invalid" aria-invalid="true"{% endif %}>{% if cell.error %}<div class="cell-error">{{ cell.error }}</div>{% endif %}</td>{% endfor %}
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table></div>
+    <div class="form-foot"><button type="submit" class="btn">Notları kaydet</button><span class="muted small" data-unsaved-count role="status">Tüm değişiklikler kayıtlı</span></div>
+  </form>
+</section>
+<section class="panel">
+  <h2>CSV ile toplu yükleme</h2>
+  <p class="muted"><a href="{% url 'grade_template' course.pk %}">Dersin şablonunu indirin</a>, Excel'de doldurup CSV olarak kaydedin ve yükleyin. Önce hangi notların değişeceğini görürsünüz, siz onaylamadan hiçbir not yazılmaz. Notu boş satırlar atlanır.</p>
+  <form method="post" action="{% url 'grade_import' course.pk %}" enctype="multipart/form-data" class="row-form">
+    {% csrf_token %}
+    <input type="file" name="file" accept=".csv,text/csv" required aria-label="CSV dosyası">
+    <button type="submit" class="btn">Önizle</button>
+  </form>
+</section>
+{% else %}
+<section class="panel"><p class="empty">Not girmek için derste en az bir öğrenci ve bir değerlendirme olmalı.</p></section>
+{% endif %}
+{% endblock %}

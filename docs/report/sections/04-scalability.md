@@ -1,49 +1,60 @@
 ## 4 Scalability & Fault Tolerance
 
-Bu bölüm bir plandır. Yapılanlar ve yapılacaklar ayrı gösterilmiştir.
+Sistem okuma ağırlıklıdır: bir not dönemde birkaç kez yazılır, PO profili ise her panel açılışında okunur. Bu yüzden pahalı hesap yazma anında yapılır, okumalar hazır sonuçtan ve replikadan gelir.
 
-### Yük profili
+### Index'ler
 
-Sistem okuma ağırlıklıdır: not dönemde birkaç kez yazılır, PO profili ise her panel açılışında okunur. Tasarımın ana fikri, pahalı hesabı yazma anına taşıyıp okumayı tek tablodan yapmaktır.
+Bütün index'ler B-tree'dir. Eşitlik, aralık ve sıralama sorguları için uygundur; sistemde tam metin ya da coğrafi arama yoktur.
 
-### Yapılanlar
-
-| Teknik | Nerede | Ne kazandırır |
+| Tablo | Index | Hızlandırdığı sorgu |
 |---|---|---|
-| Ön hesaplama | `StudentPOSnapshot` | PO profili üç tablolu join ve toplama yerine tek index'li okumadır |
-| Artımlı yeniden hesaplama | `outcomes/signals.py` | Bir değişiklik yalnızca etkilenen öğrencileri yeniden hesaplatır |
-| Bileşik B-tree index'ler | Tüm eşleme, not ve snapshot tabloları | Her iki sorgu yönü de (öğrenci → not, değerlendirme → not) index'ten karşılanır |
-| Yeniden üretilebilir snapshot | `POCalculatorService.recalculate_students` | Snapshot bozulur ya da silinirse kaynak tablolardan yeniden kurulur |
-| Ortamdan bağımsız yapılandırma | `config/settings.py` | Aynı kod SQLite ile dizüstünde, PostgreSQL ile sunucuda çalışır |
+| `StudentGrade` | unique (`student`, `assessment`) | Öğrencinin bütün notları; aynı nottan iki tane yazılmasını da engeller |
+| `StudentGrade` | (`assessment`, `student`) | Dersin not tablosu |
+| `StudentPOSnapshot` | unique (`student`, `program_outcome`) | Öğrencinin PO profili; upsert'in çakışma anahtarı |
+| `StudentPOSnapshot` | (`program_outcome`, `score`) | "PO3'te 60'ın altındakiler, en düşükten başlayarak" |
+| `Enrollment` | unique (`student`, `course`) ve (`course`, `student`) | Öğrencinin dersleri / dersin öğrencileri |
+| LO ve PO eşlemeleri | İki yönde bileşik | Hesaplama ve etkilenen öğrencileri bulma |
+| `User` | (`role`) | Öğrenci listesi |
 
-### Planlananlar
+### Ön hesaplama ve materialized view
 
-| Teknik | Ne zaman gerekir | Not |
-|---|---|---|
-| Redis cache (ders × PO ortalamaları) | Bölüm başkanı paneli geldiğinde | Ayar hazır; cache'lenecek sorgu henüz yok |
-| PostgreSQL materialized view (ders × PO) | Isı haritası raporu geldiğinde | Dönem içinde periyodik `REFRESH` |
-| Arka plan kuyruğu | Bir ağırlık değişikliği yüzlerce öğrenciyi etkilediğinde | Bugün yeniden hesaplama istek içinde, eşzamanlı çalışır |
-| Günlük `pg_dump` yedeği | Canlıya çıkışta | Snapshot yedeklenmese de yeniden üretilebilir |
-| Bağlantı havuzu, okuma replikası | Birden çok bölüm kullanırsa | Şimdilik `CONN_MAX_AGE = 60` yeterli |
+- **`StudentPOSnapshot`**: her öğrencinin 11 PO puanı hazır durur; yalnızca etkilenen öğrenciler yeniden hesaplanır.
+- **`outcomes_course_po_summary`**: ders × PO ortalamaları, PostgreSQL materialized view. Not kaydeden transaction commit olunca `REFRESH MATERIALIZED VIEW CONCURRENTLY` ile bir kez yenilenir; yenilenirken okunabilir.
 
-### Beklenen hacim
+506 öğrenci, 8 ders ve 6871 notla ölçüm (yerel PostgreSQL 16, 20 çalıştırmanın ortalaması; yenileme 5):
 
-500 öğrenci, 40 ders, ders başına 4 değerlendirme ve öğrenci başına dönemde 6 ders varsayımıyla tahmin:
+| İşlem | Süre |
+|---|--:|
+| Isı haritası sorgusu, canlı hesap | 19,51 ms |
+| Aynı sonuç, materialized view'dan | 0,14 ms |
+| View'ın yenilenmesi | 19,67 ms |
 
-| Tablo | Tahmini satır |
+Bölüm ortalamaları ayrıca Redis'te en çok 60 saniye tutulur ve not değişince silinir.
+
+### Replikasyon
+
+Bir primary ve bir okuma replikası vardır (PostgreSQL streaming replication, asenkron). Yazmalar primary'ye, panel sayfaları replikaya gider. Bu, hem okuma yükünü böler hem de primary kapalıyken panelleri açık tutar.
+
+Asenkron seçildi: senkron replikasyonda replika kapanınca not girişi de dururdu. Bedeli, replikanın kısa süre geride kalabilmesidir; bölüm 5 bunun nasıl ele alındığını anlatır.
+
+### Partitioning
+
+Kullanılmadı. En büyük tablo 6871 satır ve 0,5 MB; tek bir index bu boyutta yeterlidir, partition yalnızca karmaşıklık eklerdi. Sistem birçok bölüme ve yıla yayılırsa `StudentGrade` döneme göre bölünebilir: eski dönemler nadiren okunur.
+
+### Hatalara dayanıklılık
+
+| Ne bozulur? | Sistem ne yapar? |
 |---|---|
-| `StudentGrade` | 500 × 6 × 4 = 12 000 |
-| `Enrollment` | 500 × 6 = 3 000 |
-| `StudentPOSnapshot` | 500 × 11 = 5 500 |
-| Eşleme tabloları | birkaç yüz |
+| Replika çöker | Paneller primary'den açılır; replika dönünce kaçırdığı WAL'ı alır ve okumalar ona döner |
+| Primary çöker | Paneller replikadan açılır; kayıt denemesi "hiçbiri kaydedilmedi" mesajıyla 503 alır |
+| Primary geri gelmez | Replika `pg_promote()` ile primary olur (elle, `docs/replication.md`) |
+| Redis çöker | Değerler veritabanından hesaplanır |
+| Notlar yanlışlıkla silinir | Gece yedeğinden geri yüklenir (`docs/backup.md`); en çok son bir günün notu kaybolur |
+| Hesaplama yarıda kalır | Transaction geri alınır; not ve snapshot birlikte eski hâlinde kalır |
+| Snapshot bozulur ya da silinir | `refresh_summaries --rebuild` notlardan yeniden kurar |
 
-Bu hacim tek bir PostgreSQL sunucusu için küçüktür. Darboğaz veri boyutu değil, toplu yeniden hesaplamadır: çok öğrencili bir dersin LO→PO ağırlığı değişince o dersin tüm öğrencileri aynı transaction içinde yeniden hesaplanır.
+Replika yedeğin yerini tutmaz: yanlışlıkla silinen kayıt replikadan da silinir. Bu yüzden her gece `pg_dump` ile ayrı yedek alınır ve son 7 gün saklanır. Yedek replikadan alındığı için primary'ye yük bindirmez.
 
-### Hata durumları
+Bu senaryolar gerçek sunucularla denenir: `ops/replication_test.py` sunucuları durdurur, `ops/backup_test.sh` bütün notları silip yedekten geri getirir. GitHub Actions ikisini de Docker Compose üzerinde her push'ta çalıştırır.
 
-| Hata | Davranış |
-|---|---|
-| Hesaplama sırasında istisna | Transaction geri alınır; not ve snapshot eski hâlinde kalır |
-| Redis erişilemez | Cache'lenen sorgu olmadığı için bugün etkisi yok; ileride veritabanına düşülecek |
-| SMTP erişilemez | E-posta gönderen özellik henüz yok |
-| Snapshot tutarsızlığı şüphesi | `recalculate_students` ile tüm öğrenciler yeniden hesaplanır |
+Bilinen sınır: yedekler uygulamayla aynı bilgisayardadır. Gerçek kullanımda başka bir yere de kopyalanmalıdır.
