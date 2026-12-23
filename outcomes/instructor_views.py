@@ -2,27 +2,25 @@
 import csv
 
 from django.contrib import messages
-from django.db import transaction
+from django.core import signing
+from django.core.exceptions import ValidationError
+from django.db import IntegrityError, transaction
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
-from .csv_import import REQUIRED_COLUMNS, parse_grade_csv
-from .grading import GradeChange, apply_grade_changes, parse_score
+from .csv_import import REQUIRED_COLUMNS, build_preview, load_preview, parse_grade_csv, sign_preview
+from .grading import GradeChange, StaleGradesError, apply_grade_changes, format_score, parse_score
 from .models import Assessment_LO_Mapping, LO_PO_Mapping, ProgramOutcome, StudentGrade, User
 from .permissions import courses_visible_to, role_required
 from .services import POCalculatorService
 
 WEIGHT_CHOICES = range(0, 6)  # 0 = eşleme yok
+PREVIEW_ROWS = 300  # önizlemede gösterilen en çok satır; onayda hepsi yazılır
 
 
 def get_own_course(request, course_id):
     return get_object_or_404(courses_visible_to(request.user), pk=course_id)
-
-
-def format_score(score):
-    """66.00 → "66", 72.50 → "72,5" (not tablosundaki yazım)"""
-    return '' if score is None else f'{score.normalize():f}'.replace('.', ',')
 
 
 def enrolled_students(course):
@@ -82,7 +80,10 @@ def grade_entry(request, course_id):
 @role_required(User.Role.INSTRUCTOR)
 @require_POST
 def grade_import(request, course_id):
-    """CSV yükleme: tek bir satır bile hatalıysa hiçbir not yazılmaz, hatalar satır satır gösterilir."""
+    """
+    CSV yükleme, 1. adım: dosya doğrulanır ve hangi notların değişeceği gösterilir, hiçbir şey
+    yazılmaz. Tek bir satır bile hatalıysa önizleme yerine hatalar satır satır listelenir.
+    """
     course = get_own_course(request, course_id)
     uploaded = request.FILES.get('file')
     if uploaded is None:
@@ -97,9 +98,44 @@ def grade_import(request, course_id):
             'errors': parsed.errors,
         }, status=400)
 
-    result = apply_grade_changes(parsed.changes)
-    note = f' Notu boş {parsed.skipped} satır atlandı.' if parsed.skipped else ''
-    messages.success(request, f'{uploaded.name} yüklendi: {result.summary()}.{note}')
+    rows = build_preview(parsed.changes)
+    if not rows:
+        messages.info(request, f'{uploaded.name} içindeki notların hepsi zaten kayıtlı, değişecek bir şey yok.')
+        return redirect('grade_entry', course_id=course.pk)
+
+    overwritten = sum(row.old is not None for row in rows)
+    return render(request, 'outcomes/grade_import_preview.html', {
+        'course': course,
+        'file_name': uploaded.name,
+        'rows': rows[:PREVIEW_ROWS],
+        'hidden_count': max(len(rows) - PREVIEW_ROWS, 0),
+        'overwritten': overwritten,
+        'added': len(rows) - overwritten,
+        'unchanged': len(parsed.changes) - len(rows),
+        'skipped': parsed.skipped,
+        'token': sign_preview(rows, course, request.user, uploaded.name),
+    })
+
+
+@role_required(User.Role.INSTRUCTOR)
+@require_POST
+def grade_import_confirm(request, course_id):
+    """CSV yükleme, 2. adım: önizlemesi onaylanan notları tek transaction içinde yazar."""
+    course = get_own_course(request, course_id)
+    try:
+        changes, seen, file_name = load_preview(request.POST.get('token', ''), course, request.user)
+        result = apply_grade_changes(changes, seen)
+    except signing.BadSignature:  # süresi dolmuş imza da bu sınıftandır
+        messages.error(request, 'Önizleme geçersiz ya da süresi doldu. Hiçbir not yazılmadı, dosyayı yeniden yükleyin.')
+    except (StaleGradesError, ValidationError, IntegrityError):
+        # Son ikisi: aynı not aynı anda başka bir istekle eklendi ya da tam puan küçültüldü
+        messages.error(
+            request,
+            'Siz önizlemeye bakarken bu dersin notları değişti. Hiçbir not yazılmadı; '
+            'güncel önizleme için dosyayı yeniden yükleyin.',
+        )
+    else:
+        messages.success(request, f'{file_name} yüklendi: {result.summary()}.')
     return redirect('grade_entry', course_id=course.pk)
 
 

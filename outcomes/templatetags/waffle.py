@@ -1,5 +1,6 @@
 from django import template
 
+from outcomes.grading import format_score
 from outcomes.reports import PASS_THRESHOLD
 
 register = template.Library()
@@ -22,6 +23,12 @@ def css(score):
 @register.filter
 def is_low(score):
     return score is not None and score < PASS_THRESHOLD
+
+
+@register.filter
+def grade(score):
+    """66.00 → "66", 72.50 → "72,5" """
+    return format_score(score)
 
 
 @register.inclusion_tag('outcomes/_strip.html')

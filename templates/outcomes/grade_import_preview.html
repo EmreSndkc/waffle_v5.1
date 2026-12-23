@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% load waffle %}
+{% block title %}CSV önizlemesi{% endblock %}
+{% block content %}
+{% include "outcomes/_course_head.html" with tab='grades' %}
+<section class="panel">
+  <h2>{{ file_name }}: henüz hiçbir not yazılmadı</h2>
+  <p class="muted">{% if overwritten %}Kayıtlı <strong>{{ overwritten }} notun üzerine yazılacak</strong>{% if added %}, {{ added }} yeni not eklenecek{% endif %}.{% else %}{{ added }} yeni not eklenecek. Kayıtlı hiçbir not değişmeyecek.{% endif %}{% if unchanged %} {{ unchanged }} not zaten aynı.{% endif %}{% if skipped %} Notu boş {{ skipped }} satır atlandı.{% endif %}</p>
+  <div class="scroll"><table>
+    <thead><tr><th>Öğrenci</th><th>Değerlendirme</th><th class="num">Kayıtlı not</th><th class="num">Yeni not</th></tr></thead>
+    <tbody>
+    {% for row in rows %}
+      <tr>
+        <td>{{ row.student.get_full_name|default:row.student.username }} <span class="muted small">{{ row.student.student_number|default:'' }}</span></td>
+        <td>{{ row.assessment.name }} <span class="muted">/ {{ row.assessment.max_score|grade }}</span></td>
+        <td class="num old">{% if row.old is None %}<span class="tag add">yeni</span>{% else %}{{ row.old|grade }}{% endif %}</td>
+        <td class="num new">{{ row.new|grade }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  {% if hidden_count %}<p class="muted" style="margin-top:12px">{{ hidden_count }} satır daha var. Onaylarsanız onlar da yazılır.</p>{% endif %}
+  <form method="post" action="{% url 'grade_import_confirm' course.pk %}">
+    {% csrf_token %}
+    <input type="hidden" name="token" value="{{ token }}">
+    <div class="form-foot"><button type="submit" class="btn">Notları kaydet</button><a class="btn quiet" href="{% url 'grade_entry' course.pk %}">Vazgeç</a></div>
+  </form>
+</section>
+{% endblock %}
