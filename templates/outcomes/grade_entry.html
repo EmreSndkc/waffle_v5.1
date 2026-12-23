@@ -25,11 +25,11 @@
 </section>
 <section class="panel">
   <h2>CSV ile toplu yükleme</h2>
-  <p class="muted"><a href="{% url 'grade_template' course.pk %}">Dersin şablonunu indirin</a>, Excel'de doldurup CSV olarak kaydedin ve yükleyin. Hatalı satır varsa hiçbir not yazılmaz, hangi satırların hatalı olduğu listelenir. Notu boş satırlar atlanır.</p>
+  <p class="muted"><a href="{% url 'grade_template' course.pk %}">Dersin şablonunu indirin</a>, Excel'de doldurup CSV olarak kaydedin ve yükleyin. Önce hangi notların değişeceğini görürsünüz, siz onaylamadan hiçbir not yazılmaz. Notu boş satırlar atlanır.</p>
   <form method="post" action="{% url 'grade_import' course.pk %}" enctype="multipart/form-data" class="row-form">
     {% csrf_token %}
     <input type="file" name="file" accept=".csv,text/csv" required aria-label="CSV dosyası">
-    <button type="submit" class="btn">Yükle</button>
+    <button type="submit" class="btn">Önizle</button>
   </form>
 </section>
 {% else %}

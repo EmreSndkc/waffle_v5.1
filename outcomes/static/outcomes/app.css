@@ -164,6 +164,12 @@ input[type=file]::file-selector-button { font: inherit; font-weight: 600; margin
 .cell-error { color: var(--bad); font-size: 13px; margin-top: 2px; }
 .changed { border-color: #a87400; background: #fff6de; }
 
+/* CSV önizlemesi */
+.old { color: var(--ink-2); }
+.new { font-weight: 700; }
+.tag { display: inline-block; padding: 1px 8px; border-radius: 4px; font-size: 13px; font-weight: 600;  }
+.tag.add { background: var(--good-bg); color: #12502b; }
+
 /* LO → PO matrisi */
 .matrix th, .matrix td { text-align: center; padding: 6px 4px; }
 .matrix th:first-child, .matrix td:first-child { text-align: left; padding-right: 16px; min-width: 220px; }
