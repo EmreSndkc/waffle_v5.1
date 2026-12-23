@@ -49,9 +49,12 @@ Kullanılmadı. En büyük tablo 6871 satır ve 0,5 MB; tek bir index bu boyutta
 | Primary çöker | Paneller replikadan açılır; kayıt denemesi "hiçbiri kaydedilmedi" mesajıyla 503 alır |
 | Primary geri gelmez | Replika `pg_promote()` ile primary olur (elle, `docs/replication.md`) |
 | Redis çöker | Değerler veritabanından hesaplanır |
+| Notlar yanlışlıkla silinir | Gece yedeğinden geri yüklenir (`docs/backup.md`); en çok son bir günün notu kaybolur |
 | Hesaplama yarıda kalır | Transaction geri alınır; not ve snapshot birlikte eski hâlinde kalır |
 | Snapshot bozulur ya da silinir | `refresh_summaries --rebuild` notlardan yeniden kurar |
 
-Replika, primary ve devralma senaryoları `ops/replication_test.py` ile gerçek sunucular durdurularak denenir. GitHub Actions bu betiği Docker Compose üzerinde her push'ta çalıştırır.
+Replika yedeğin yerini tutmaz: yanlışlıkla silinen kayıt replikadan da silinir. Bu yüzden her gece `pg_dump` ile ayrı yedek alınır ve son 7 gün saklanır. Yedek replikadan alındığı için primary'ye yük bindirmez.
 
-Bilinen sınırlar: replika yedek değildir (yanlışlıkla silinen kayıt replikadan da silinir) ve henüz otomatik `pg_dump` yedeği yoktur.
+Bu senaryolar gerçek sunucularla denenir: `ops/replication_test.py` sunucuları durdurur, `ops/backup_test.sh` bütün notları silip yedekten geri getirir. GitHub Actions ikisini de Docker Compose üzerinde her push'ta çalıştırır.
+
+Bilinen sınır: yedekler uygulamayla aynı bilgisayardadır. Gerçek kullanımda başka bir yere de kopyalanmalıdır.

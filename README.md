@@ -66,6 +66,8 @@ docker compose exec web python manage.py seed_demo --password demo-parola-2026
 
 Uygulama http://localhost:8000 adresinde açılır. Paneller replikadan okunur, yazmalar primary'ye gider; sunuculardan biri kapansa da paneller çalışır. Nasıl çalıştığı ve sunum adımları: [docs/replication.md](docs/replication.md).
 
+Her gece 03:00'te `backups/` klasörüne yedek alınır, son 7 gün saklanır. Geri yükleme: [docs/backup.md](docs/backup.md).
+
 ### Ortam değişkenleri
 
 | Değişken | Tanımlı değilse | Açıklama |
