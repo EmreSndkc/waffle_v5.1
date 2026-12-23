@@ -42,6 +42,25 @@ services:
       - replica-data:/var/lib/postgresql/data
       - ./ops/replica-start.sh:/ops/replica-start.sh:ro
 
+  backup:
+    <<: *postgres
+    entrypoint: /ops/backup.sh
+    environment:
+      TZ: Europe/Istanbul
+      PGUSER: waffle
+      PGPASSWORD: ${POSTGRES_PASSWORD:-waffle-local}
+      PGDATABASE: waffle
+    depends_on:
+      web: {condition: service_healthy}  # ilk yedek tablolar kurulduktan sonra alınsın
+    volumes:
+      - ./backups:/backups
+      - ./ops:/ops:ro
+    healthcheck:
+      test: find /backups -name 'waffle-*.dump' -mmin -1500 | grep -q .
+      interval: 5s
+      timeout: 3s
+      retries: 30
+
   redis:
     image: redis:7-alpine
     restart: unless-stopped
