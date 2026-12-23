@@ -89,7 +89,7 @@ jobs:
           if-no-files-found: ignore
 
   replication:
-    name: Replication (Docker Compose)
+    name: Replication and backup (Docker Compose)
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -97,6 +97,9 @@ jobs:
 
       - name: Start primary, replica, Redis and web
         run: docker compose up --build --wait --wait-timeout 180
+
+      - name: Delete all grades and restore them from the backup
+        run: ops/backup_test.sh
 
       - name: Stop servers one by one and check the pages
         run: python3 ops/replication_test.py --failover
