@@ -4,6 +4,7 @@ from . import instructor_views, views
 
 urlpatterns = [
     path('', views.home, name='home'),
+    path('saglik/', views.health, name='health'),
     path('ogrenci/', views.student_dashboard, name='student_dashboard'),
     path('hoca/', views.instructor_dashboard, name='instructor_dashboard'),
     path('hoca/ders/<int:course_id>/notlar/', instructor_views.grade_entry, name='grade_entry'),

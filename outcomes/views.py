@@ -1,14 +1,26 @@
+import os
 from decimal import Decimal
 
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
 from django.db.models import Count, F, Q
+from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 
 from .models import ProgramOutcome, StudentPOSnapshot, User
 from .permissions import HOME_BY_ROLE, courses_visible_to, role_required
 from .replication import read_from_replica
 from .reports import PASS_THRESHOLD, course_po_cells, po_overview, strip_cells, student_report
+
+
+@read_from_replica
+def health(request):
+    """
+    Sağlık adresi: veritabanı okunabiliyorsa 200, okunamıyorsa 503 (ReplicationMiddleware).
+    commit: yayındaki sürüm; CD, yeni sürümün gerçekten açıldığını buradan anlar.
+    """
+    User.objects.exists()
+    return JsonResponse({'status': 'ok', 'commit': os.environ.get('RENDER_GIT_COMMIT', '')})
 
 
 @read_from_replica
