@@ -5,12 +5,13 @@ name: CI
 
 on:
   push:
-    branches: [main, develop, 'feature/**', 'release/**']
+    branches: [develop, 'feature/**', 'release/**']  # main'de testleri cd.yml çalıştırır
   pull_request:
     branches: [main, develop]
+  workflow_call:
 
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:

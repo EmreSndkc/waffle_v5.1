@@ -1,0 +1,39 @@
+# Canlı yayın (Render Blueprint). Kurulum adımları: docs/deploy.md
+# Ücretsiz planda tek veritabanı olduğu için replika ve gece yedeği yalnızca Docker Compose'dadır.
+databases:
+  - name: waffle-db
+    plan: free
+    region: frankfurt
+    postgresMajorVersion: "16"
+    ipAllowList: []  # yalnızca uygulama bağlanabilir, internete kapalı
+
+services:
+  - type: keyvalue
+    name: waffle-cache
+    plan: free
+    region: frankfurt
+    ipAllowList: []
+
+  - type: web
+    name: waffle
+    runtime: docker
+    plan: free
+    region: frankfurt
+    branch: main
+    autoDeployTrigger: "off"  # yayını testlerden sonra GitHub Actions başlatır (.github/workflows/cd.yml)
+    healthCheckPath: /saglik/
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase: {name: waffle-db, property: connectionString}
+      - key: REDIS_URL
+        fromService: {name: waffle-cache, type: keyvalue, property: connectionString}
+      - key: DJANGO_SECRET_KEY
+        generateValue: true
+      - key: DJANGO_DEBUG
+        value: "false"
+      - key: DJANGO_HTTPS
+        value: "true"
+      - key: WEB_CONCURRENCY
+        value: "2"
+      - key: DEMO_PASSWORD
+        sync: false  # kurulumda Render sorar; demo kullanıcılarının (admin dahil) parolası
