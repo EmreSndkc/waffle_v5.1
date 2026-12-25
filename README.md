@@ -25,7 +25,7 @@ manage.py
 
 ## Kurulum
 
-Gereksinim: Python 3.9+ (PostgreSQL ve Redis isteğe bağlı).
+Gereksinim: Python 3.10+ (PostgreSQL ve Redis isteğe bağlı).
 
 ```bash
 python3 -m venv .venv
