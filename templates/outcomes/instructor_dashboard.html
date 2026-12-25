@@ -2,27 +2,24 @@
 {% load waffle %}
 {% block title %}Derslerim{% endblock %}
 {% block content %}
-<div class="page-head"><div><h1>Derslerim</h1></div></div>
-<section class="panel">
+<div class="page-head"><h1>Derslerim</h1></div>
 {% for c in courses %}
-  <article class="course">
-    <div>
-      <h2><a href="{% url 'grade_entry' c.pk %}">{{ c.code }} {{ c.title }}</a></h2>
-      <p class="muted">{{ c.term }}, {{ c.student_count }} öğrenci, {{ c.assessment_count }} değerlendirme</p>
-      <p class="small muted" style="margin-top:10px">PO1–PO11 ortalaması {% po_strip c.po_cells %}</p>
-    </div>
-    <div class="small">
-      {% if c.expected_grades %}{% if c.grade_count >= c.expected_grades %}Tüm notlar girildi{% else %}{{ c.missing_grades }} not eksik{% endif %}
-      <div class="meter" role="img" aria-label="{{ c.expected_grades }} notun {{ c.grade_count }} tanesi girildi"><i style="width:{{ c.progress }}%"></i></div>{% endif %}
-    </div>
+<article class="course {{ c|course_color }}">
+  <a class="course-code" href="{% url 'grade_entry' c.pk %}">{{ c.code }}</a>
+  <div class="course-main">
+    <h2>{{ c.title }}</h2>
+    <p class="muted">{{ c.term }}, {{ c.student_count }} öğrenci, {{ c.assessment_count }} değerlendirme{% if c.expected_grades %}. <strong>{% if c.grade_count >= c.expected_grades %}Tüm notlar girildi.{% else %}{{ c.missing_grades }} not eksik.{% endif %}</strong>{% endif %}</p>
     <div class="course-actions">
       <a class="btn" href="{% url 'grade_entry' c.pk %}">Not gir</a>
       <a class="btn quiet" href="{% url 'lo_po_matrix' c.pk %}">LO→PO matrisi</a>
     </div>
-  </article>
+  </div>
+  <div class="scroll"><table class="waffle-grid" aria-label="{{ c.code }} dersinin program çıktısı ortalamaları">
+    <thead><tr>{% for code, score in c.po_cells %}<th scope="col">{{ code }}</th>{% endfor %}</tr></thead>
+    <tbody><tr>{% for code, score in c.po_cells %}{% if score is None %}<td><span class="sr">veri yok</span></td>{% else %}<td class="pocket{% if score|is_low %} low{% endif %}" style="--v:{{ score|css }}" title="{{ code }}: ortalama {{ score|floatformat:1 }}">{{ score|floatformat:0 }}</td>{% endif %}{% endfor %}</tr></tbody>
+  </table></div>
+</article>
 {% empty %}
-  <p class="empty">Size atanmış ders yok. Ders atamasını bölüm başkanı yapar.</p>
+<p class="empty">Size atanmış ders yok. Ders atamasını bölüm başkanı yapar.</p>
 {% endfor %}
-</section>
-{% if courses %}{% heat_legend %}{% endif %}
 {% endblock %}

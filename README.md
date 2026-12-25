@@ -131,7 +131,7 @@ Kayıt tek transaction'dır: önce bütün girdiler doğrulanır, tek bir hata v
 
 ## Bölüm başkanı ekranları
 
-- **Bölüm özeti:** ders × PO ısı haritası, her PO için ortalama ve eşiğin (60) altında kalan öğrenci sayısı.
+- **Bölüm özeti:** ders × PO waffle ızgarası, her PO için ortalama ve eşiğin (60) altında kalan öğrenci sayısı.
 - **Öğrenciler:** ada/numaraya göre arama; bir PO seçilince eşiğin altındakiler en düşükten başlayarak listelenir.
 - **Öğrenci raporu:** öğrencinin PO profili; "Yazdır veya PDF kaydet" ile A4 rapor olur.
 
