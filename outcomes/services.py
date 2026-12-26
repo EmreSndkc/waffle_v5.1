@@ -146,14 +146,14 @@ class POCalculatorService:
         Toplu not girişi / CSV yükleme / matris kaydı için: blok içindeki her değişiklikte
         hesaplama yapılmaz; blok başarıyla bitince etkilenen her öğrenci BİR KEZ hesaplanır.
         Blok hata verirse hesaplama yapılmaz (çağıranın transaction'ı zaten geri alınır).
-        Çağıranın transaction.atomic bloğu içinde kullanılmalıdır.
+        Çağıranın transaction.atomic bloğu içinde kullanılmalıdır. Etkilenen öğrencilerin kümesini verir.
         """
         if getattr(_deferred, 'student_ids', None) is not None:
-            yield  # iç içe kullanım: dıştaki blok hesaplar
+            yield _deferred.student_ids  # iç içe kullanım: dıştaki blok hesaplar
             return
         _deferred.student_ids = set()
         try:
-            yield
+            yield _deferred.student_ids
         except BaseException:
             _deferred.student_ids = None
             raise

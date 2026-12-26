@@ -6,13 +6,14 @@
   <div>
     <h1>Bölüm özeti</h1>
     <p>{{ student_total }} öğrenci, {{ heatmap|length }} ders. {% if uncovered %}{% for po in uncovered %}{{ po.code }}{% if not forloop.last %}, {% endif %}{% endfor %} için henüz hiçbir dersten puan yok.{% else %}11 program çıktısının hepsi en az bir dersle ölçülüyor.{% endif %}</p>
+    {% if at_risk %}<p class="chips"><a class="chip" href="{% url 'student_list' %}?risk=1&amp;esik={{ threshold }}"><strong>{{ at_risk }} öğrenci</strong> {{ risk_limit }} veya daha fazla çıktıda {{ threshold }} altında</a></p>{% endif %}
   </div>
   <button type="button" class="btn quiet no-print" data-print>Yazdır veya PDF kaydet</button>
 </div>
 
 <section>
   <div class="section-head"><h2>Hangi ders hangi çıktıyı dolduruyor?</h2><p class="muted small">Göz ne kadar doluysa ortalama o kadar yüksek. Boş göz: ders bu çıktıyı ölçmüyor.</p></div>
-  <div class="scroll"><table class="waffle-grid by-course">
+  <div class="scroll"><table class="waffle-grid by-course" data-focus>
     <thead><tr><th scope="col">Ders</th>{% for po in overview %}<th scope="col" title="{{ po.title }}">{{ po.code }}</th>{% endfor %}</tr></thead>
     <tbody>
     {% for course, cells in heatmap %}
@@ -23,6 +24,7 @@
     {% empty %}<tr><td colspan="12" class="empty">Henüz ders yok. <a href="{% url 'admin:outcomes_course_add' %}">Ders ekleyin</a>.</td></tr>{% endfor %}
     </tbody>
   </table></div>
+  <p class="muted small" data-focus-status role="status" hidden></p>
 </section>
 
 <section>

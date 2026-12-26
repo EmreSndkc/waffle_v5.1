@@ -24,6 +24,7 @@
 .c4 { --c: #e0405a; } .c5 { --c: #0f8fa3; } .c6 { --c: #a05a2c; } .c7 { --c: #b8398a; }
 
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
 html { -webkit-text-size-adjust: 100%; }
 body { margin: 0; background: #fff; color: var(--ink); font: 17px/1.5 Atkinson, system-ui, sans-serif; }
 a { color: inherit; text-decoration-thickness: 1px; text-underline-offset: 3px; }
@@ -44,8 +45,10 @@ h2 { font-size: 24px; line-height: 1.2; letter-spacing: -.01em; }
 .brand { background: var(--ink); color: #fff; font: 700 23px var(--head); text-decoration: none; }
 .topbar nav { display: flex; }
 .topbar nav a { font: 600 18px var(--head); text-decoration: none; color: var(--ink-2); }
-.topbar nav a:hover { color: var(--ink); text-decoration: underline; text-decoration-thickness: 3px; }
-.topbar nav a[aria-current] { color: var(--ink); text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 6px; }
+.topbar nav a { position: relative; }
+.topbar nav a:hover { color: var(--ink); }
+.topbar nav a[aria-current] { color: var(--ink); }
+.topbar nav a[aria-current]::after { content: ""; position: absolute; left: 20px; right: 20px; bottom: 14px; height: 3px; background: var(--ink); view-transition-name: menu-line; }
 .who { margin-left: auto; gap: 20px; font-size: 15px; line-height: 1.25; }
 .who small { display: block; color: var(--ink-2); font-size: 14px; }
 .who form { margin: 0; }
@@ -72,9 +75,12 @@ main > section, .cols > section { margin-bottom: 52px; }
 .course-head { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 24px; margin-bottom: 28px; }
 .course-head h1 { font-size: clamp(30px, 3.4vw, 42px); }
 .tabs { display: flex; flex-wrap: wrap; gap: 0 32px; margin-bottom: 36px; border-bottom: 1px solid var(--line); }
-.tabs a { padding: 8px 0 12px; margin-bottom: -1px; font: 600 18px var(--head); color: var(--ink-2); text-decoration: none; border-bottom: 4px solid transparent; }
+.tabs a { position: relative; padding: 8px 0 16px; margin-bottom: -1px; font: 600 18px var(--head); color: var(--ink-2); text-decoration: none; }
 .tabs a:hover { color: var(--ink); }
-.tabs a[aria-current] { color: var(--ink); border-bottom-color: var(--batter); }
+.tabs a[aria-current] { color: var(--ink); }
+.tabs a[aria-current]::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 4px; background: var(--batter); view-transition-name: tab-line; }
+/* Kaydedilmemiş değişiklik */
+.tabs a.unsaved::before { content: ""; position: absolute; top: 8px; right: -13px; width: 9px; height: 9px; border-radius: 50%; background: var(--syrup); }
 
 /* Tablolar */
 .scroll { overflow-x: auto; position: relative; }
@@ -103,6 +109,16 @@ input[type=file]::file-selector-button { font: 600 16px var(--head); margin-righ
 .alert { padding: 14px 18px; margin-bottom: 28px; background: var(--pocket); font-weight: 600; }
 .alert-error { background: var(--bad-bg); color: #8d0d20; }
 .alert-success { background: var(--good-bg); color: #14502d; }
+/* Kayıt bildirimi: JavaScript varsa başarı mesajı alttan çıkar, yoksa sayfanın üstünde kalır */
+.toast { position: fixed; z-index: 20; right: 24px; bottom: 24px; max-width: min(460px, calc(100vw - 32px)); display: flex; gap: 18px; align-items: start; margin: 0; background: var(--ink); color: #fff; border-left: 8px solid var(--batter); }
+.toast button { font: inherit; color: inherit; background: none; border: 0; padding: 0; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.toast :focus-visible { outline-color: var(--batter); }
+.tip { position: fixed; z-index: 30; max-width: 300px; padding: 8px 12px; background: var(--ink); color: #fff; font-size: 15px; line-height: 1.35; pointer-events: none; }
+.chips { margin-top: 16px; }
+form + .chips { margin: -4px 0 24px; }
+.chip { display: inline-block; padding: 7px 14px; border: 2px solid var(--ink); color: var(--ink); font: 600 16px var(--head); text-decoration: none; }
+.chip:hover, .chip[aria-current] { background: var(--batter); }
+.page-head .chip strong { color: var(--bad); }
 
 /* Waffle ızgarası: göz ne kadar doluysa ortalama o kadar yüksek (0–100) */
 .pocket { background: linear-gradient(to top, var(--syrup) calc(var(--v) * 1%), #fff 0); }
@@ -113,6 +129,10 @@ input[type=file]::file-selector-button { font: 600 16px var(--head); margin-righ
 .waffle-grid td.pocket { background-color: #fff; }
 .waffle-grid thead th { height: 34px; text-align: center; vertical-align: middle; color: var(--ink); font: 700 15px var(--head); }
 .by-course { min-width: 940px; }
+/* PO başlığına tıklanınca o çıktıyı besleyen dersler öne çıkar */
+.by-course th button { font: inherit; color: inherit; width: 100%; min-height: 34px; padding: 0; border: 0; background: none; cursor: pointer; text-decoration: underline; text-decoration-style: dotted; text-underline-offset: 4px; }
+.by-course th button:hover, .by-course th button[aria-pressed=true] { background: var(--ink); color: #fff; }
+.by-course.focused tbody tr:not(.feeds) > *, .by-course.focused tbody td:not(.in-focus) { opacity: .3; }
 .by-course thead th:first-child { width: 290px; text-align: left; padding-left: 14px; }
 .by-course tbody th { background: #fff; padding: 6px 14px; color: var(--ink); font-size: 16px; font-weight: 400; line-height: 1.25; vertical-align: middle; }
 .by-course tbody th small { display: block; font-size: 14px; color: var(--ink-2); }
@@ -130,6 +150,11 @@ input[type=file]::file-selector-button { font: 600 16px var(--head); margin-righ
 .course-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
 .course .waffle-grid { min-width: 560px; }
 .course .waffle-grid td { height: 86px; }
+.empty-course { align-self: center; padding: 22px 26px 24px; border: 5px solid var(--batter); background: repeating-linear-gradient(135deg, var(--pocket) 0 14px, #fff6da 14px 28px); }
+.empty-course h3 { font-size: 21px; }
+.empty-course p { max-width: 56ch; }
+.empty-course .row-form { margin-top: 16px; }
+.empty-course input[type=file] { flex: 1 1 260px; }
 
 /* Akış haritası: notlar → kazanımlar → program çıktıları */
 .flow { border-top: 3px solid var(--ink); padding-top: 22px; }
@@ -149,6 +174,7 @@ input[type=file]::file-selector-button { font: 600 16px var(--head); margin-righ
 .flow-map .hit { fill: transparent; }
 .flow-map .node { cursor: default; }
 .flow-map .node:focus { outline: none; }
+.node .hit { fill: transparent; }
 .flow-map .node:focus-visible .hit { stroke: #2f49c4; stroke-width: 3; }
 .flow-map.active path { stroke-opacity: .07; }
 .flow-map.active path.on { stroke-opacity: .72; }
@@ -179,8 +205,18 @@ input[type=file]::file-selector-button { font: 600 16px var(--head); margin-righ
 .below { font-weight: 700; }
 .po-body { padding: 0 0 20px 70px; }
 .po-body p { max-width: 74ch; margin-bottom: 12px; }
+.po-body h3 { font-size: 17px; margin-bottom: 8px; }
+.shares-bar { display: flex; gap: 3px; height: 16px; max-width: 560px; }
+.shares-bar i { flex-basis: 0; background: var(--c); }
+.shares-list { display: flex; flex-wrap: wrap; gap: 4px 22px; margin: 8px 0 18px; padding: 0; list-style: none; }
+.shares-list li::before { content: ""; display: inline-block; width: 11px; height: 11px; margin-right: 8px; background: var(--c); }
+.simulator { display: grid; grid-template-columns: auto minmax(120px, 240px) minmax(0, 1fr); gap: 6px 18px; align-items: center; padding: 12px 16px; margin-bottom: 8px; background: var(--pocket); }
+.simulator output { display: inline-block; min-width: 2ch; font: 700 20px var(--head); }
+.simulator input { width: 100%; height: 32px; margin: 0; accent-color: var(--ink); cursor: pointer; }
+.simulator p { font-size: 16px; }
 .legend { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 15px; color: var(--ink-2); }
 .legend span { display: inline-flex; align-items: center; gap: 8px; }
+.legend b { margin: 0 -8px; font-weight: 400; }
 .legend .key-avg { width: 5px; height: 18px; background: var(--syrup); }
 .legend .key-limit { width: 2px; height: 18px; background: var(--ink); }
 
@@ -234,8 +270,13 @@ input[type=file]::file-selector-button { font: 600 16px var(--head); margin-righ
 .login-story h1 { font-size: clamp(48px, 6.2vw, 92px); line-height: .95; background: #fff; padding: 28px 32px 34px; }
 .login-story figure { width: min(100%, 640px); background: #fff; padding: 20px 28px 18px; }
 .login-story svg { display: block; width: 100%; height: auto; }
-.login-story .cap text { font: 17px Atkinson, sans-serif; fill: var(--ink); }
-.login-story .val text { font: 700 21px var(--head); fill: var(--ink); }
+.login-story path { fill: none; stroke: #2f49c4; stroke-opacity: .36; }
+.login-story .tick { fill: #2f49c4; }
+.login-story .active path { stroke-opacity: .1; }
+.login-story .active path.on { stroke-opacity: .85; }
+.login-story .active .node:not(.on) { opacity: .3; }
+.login-story .cap { font: 17px Atkinson, sans-serif; fill: var(--ink); }
+.login-story .val { font: 700 21px var(--head); fill: var(--ink); }
 .login-story figcaption { color: var(--ink-2); font-size: 16px; }
 .login-form { display: grid; align-content: center; padding: 48px clamp(28px, 6vw, 96px); }
 .login-form > * { width: 100%; max-width: 400px; }
@@ -250,11 +291,17 @@ input[type=file]::file-selector-button { font: 600 16px var(--head); margin-righ
   .course > .scroll { grid-column: 1 / -1; }
   .cols { grid-template-columns: minmax(0, 1fr); }
 }
+@media (max-width: 700px) {
+  .simulator { grid-template-columns: auto minmax(0, 1fr); }
+  .simulator p { grid-column: 1 / -1; }
+  .toast { right: 16px; bottom: 16px; }
+}
 @media (max-width: 900px) {
   main { padding: 28px 16px 56px; }
   .topbar-in { padding: 0; }
   .brand, .topbar nav a, .who { min-height: 52px; padding: 0 16px; }
   .who small { display: none; }
+  .topbar nav a[aria-current]::after { left: 16px; right: 16px; bottom: 7px; }
   .topbar nav { order: 3; width: 100%; background: #fff; overflow-x: auto; border-bottom: 1px solid var(--line); }
   .flow { display: none; }
   .profile-head .say { flex-basis: 100%; }
@@ -278,12 +325,33 @@ input[type=file]::file-selector-button { font: 600 16px var(--head); margin-righ
   .login-form { padding: 32px 24px 56px; align-content: start; }
 }
 
+/* Hareket: yalnızca ne değiştiğini gösterir. İşletim sisteminde "hareketi azalt" açıksa hiçbiri çalışmaz. */
+@media screen and (prefers-reduced-motion: no-preference) {
+  /* Sayfalar arası geçiş (desteklemeyen tarayıcıda sayfa eskisi gibi açılır) */
+  @view-transition { navigation: auto; }
+  main:not(.login-page) { view-transition-name: page; }
+  ::view-transition-group(root), ::view-transition-group(page) { animation: none; }
+  ::view-transition-old(page) { animation: none; opacity: 0; }
+  ::view-transition-new(page) { animation: page-in .2s ease-out; }
+  ::view-transition-group(menu-line), ::view-transition-group(tab-line) { animation-duration: .25s; animation-timing-function: ease-out; z-index: 1; }
+  @keyframes page-in { from { opacity: 0; transform: translateY(8px); } }
+  @keyframes fill { from { transform: scaleX(0); } }
+  @keyframes rise { from { opacity: 0; transform: translateY(16px); } }
+  .track .fill, .flow-map .bar { animation: fill .6s ease-out; transform-origin: 0 50%; transform-box: fill-box; }
+  .toast { animation: rise .2s ease-out; }
+  .btn, .chip, .by-course tbody th, .by-course tbody td, [data-flow] path, [data-flow] .node { transition: opacity .15s, stroke-opacity .15s, background-color .15s, color .15s; }
+  .po summary::after { transition: transform .2s; }
+  .po { interpolate-size: allow-keywords; }
+  .po::details-content { height: 0; overflow: clip; transition: height .2s ease-out, content-visibility .2s allow-discrete; }
+  .po[open]::details-content { height: auto; }
+}
+
 /* Yazdırma: PO raporu A4'e sığar, renkler korunur */
 @media print {
   @page { size: A4; margin: 14mm; }
   body { font-size: 11pt; }
   h1 { font-size: 26pt; } h2 { font-size: 15pt; }
-  .topbar, .flow, .no-print, .back, .tabs, .alert { display: none !important; }
+  .topbar, .flow, .no-print, .back, .tabs, .alert, .tip, .chips { display: none !important; }
   main { padding: 0; max-width: none; }
   main > section, .cols > section { margin-bottom: 16pt; }
   .page-head { margin-bottom: 16pt; } .profile-head .say { font-size: 11pt; }

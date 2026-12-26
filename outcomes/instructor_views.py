@@ -11,7 +11,7 @@ from django.views.decorators.http import require_POST
 
 from .course_plan import plan_from_database, plan_from_form, plan_from_syllabus, save_plan
 from .csv_import import REQUIRED_COLUMNS, build_preview, load_preview, parse_grade_csv, sign_preview
-from .grading import GradeChange, StaleGradesError, apply_grade_changes, format_score, parse_score
+from .grading import GradeChange, StaleGradesError, apply_grade_changes, format_score, parse_score, recalculated
 from .models import LO_PO_Mapping, ProgramOutcome, StudentGrade, User
 from .permissions import courses_visible_to, role_required
 from .services import POCalculatorService
@@ -68,7 +68,7 @@ def grade_entry(request, course_id):
     if request.method == 'POST':
         if error_count == 0:
             result = apply_grade_changes(changes)
-            messages.success(request, f'Notlar kaydedildi: {result.summary()}.')
+            messages.success(request, f'Notlar kaydedildi: {result.summary()}')
             return redirect('grade_entry', course_id=course.pk)
         messages.error(request, f'{error_count} hücre hatalı. Hiçbir not kaydedilmedi.')
 
@@ -137,7 +137,7 @@ def grade_import_confirm(request, course_id):
             'güncel önizleme için dosyayı yeniden yükleyin.',
         )
     else:
-        messages.success(request, f'{file_name} yüklendi: {result.summary()}.')
+        messages.success(request, f'{file_name} yüklendi: {result.summary()}')
     return redirect('grade_entry', course_id=course.pk)
 
 
@@ -165,14 +165,14 @@ def grade_template(request, course_id):
 def save_lo_po_weights(course, weights):
     """
     weights: {(lo_id, po_id): 0..5}. 0 eşlemeyi siler. Matris tek transaction'da yazılır,
-    dersten etkilenen her öğrenci bir kez yeniden hesaplanır. Değişen hücre sayısını döner.
+    dersten etkilenen her öğrenci bir kez yeniden hesaplanır. Değişen hücre ve etkilenen öğrenci sayısını döner.
     """
     existing = {
         (m.learning_outcome_id, m.program_outcome_id): m
         for m in LO_PO_Mapping.objects.select_for_update().filter(learning_outcome__course=course)
     }
     changed = 0
-    with POCalculatorService.deferred_recalculation():
+    with POCalculatorService.deferred_recalculation() as affected:
         for (lo_id, po_id), weight in weights.items():
             mapping = existing.get((lo_id, po_id))
             if weight == (mapping.weight if mapping else 0):
@@ -185,7 +185,7 @@ def save_lo_po_weights(course, weights):
                 mapping.save()
             else:
                 LO_PO_Mapping.objects.create(learning_outcome_id=lo_id, program_outcome_id=po_id, weight=weight)
-    return changed
+    return changed, len(affected)
 
 
 @role_required(User.Role.INSTRUCTOR)
@@ -207,8 +207,8 @@ def lo_po_matrix(request, course_id):
                 else:
                     valid = False
         if valid:
-            changed = save_lo_po_weights(course, weights)
-            messages.success(request, f'Matris kaydedildi: {changed} ağırlık değişti.')
+            changed, students = save_lo_po_weights(course, weights)
+            messages.success(request, f'Matris kaydedildi: {changed} ağırlık değişti. {recalculated(students)}'.strip())
         else:
             messages.error(request, 'Ağırlıklar 0 ile 5 arasında tam sayı olmalı. Hiçbir değişiklik kaydedilmedi.')
         return redirect('lo_po_matrix', course_id=course.pk)
