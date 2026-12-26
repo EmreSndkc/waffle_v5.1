@@ -99,6 +99,20 @@ class DashboardContentTests(SeededTestCase):
         self.assertEqual([(s['lo'].code, s['weight'], round(s['score'], 1)) for s in po1['sources']],
                          [('LO1', 2, Decimal('86.0')), ('LO2', 1, Decimal('82.9'))])
 
+    def test_profile_shows_how_much_of_a_score_each_course_gave(self):
+        self.login('can')
+        profile = self.client.get(reverse('student_dashboard')).context['profile']
+        several = [row for row in profile if len(row['shares']) > 1]
+        self.assertTrue(several)
+        for row in profile:
+            if row['score'] is not None:
+                self.assertEqual(sum(share['percent'] for share in row['shares']), 100, row['po'].code)
+
+    def test_empty_course_offers_the_syllabus_upload(self):
+        course = Course.objects.create(code='CSE 999', title='Yeni', instructor=User.objects.get(username='hoca.yazilim'))
+        self.login('hoca.yazilim')
+        self.assertContains(self.client.get(reverse('instructor_dashboard')), reverse('syllabus_import', args=[course.pk]))
+
     def test_student_without_grades_sees_an_empty_profile(self):
         User.objects.create_user('yeni', password=PASSWORD, role=User.Role.STUDENT)
         self.login('yeni')

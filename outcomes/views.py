@@ -10,7 +10,9 @@ from django.shortcuts import get_object_or_404, redirect, render
 from .models import ProgramOutcome, StudentPOSnapshot, User
 from .permissions import HOME_BY_ROLE, courses_visible_to, role_required
 from .replication import read_from_replica
-from .reports import PASS_THRESHOLD, course_po_cells, po_overview, strip_cells, student_report
+from .reports import (
+    PASS_THRESHOLD, RISK_LIMIT, course_po_cells, po_overview, strip_cells, student_report, students_at_risk,
+)
 
 
 @read_from_replica
@@ -77,6 +79,8 @@ def department_dashboard(request):
         'overview': overview,
         'uncovered': [po for po in overview if not po.measured],
         'heatmap': [(course, cells[course.pk]) for course in courses],
+        'at_risk': students_at_risk(PASS_THRESHOLD).count(),
+        'risk_limit': RISK_LIMIT,
         'student_total': User.objects.filter(role=User.Role.STUDENT).count(),
         'threshold': PASS_THRESHOLD,
     })
@@ -85,18 +89,26 @@ def department_dashboard(request):
 @read_from_replica
 @role_required(User.Role.DEPT_HEAD)
 def student_list(request):
-    """Öğrenci arama; ?po= seçilirse o PO'da eşiğin altındakiler, en düşükten başlayarak."""
+    """
+    Öğrenci arama. ?po= seçilirse o PO'da eşiğin altındakiler, en düşükten başlayarak;
+    ?risk=1 ise birçok çıktıda birden eşiğin altında kalanlar, en çoktan başlayarak.
+    """
     outcomes = list(ProgramOutcome.objects.all())
     query = request.GET.get('q', '').strip()
     threshold = parse_threshold(request.GET.get('esik'))
-    selected = next((po for po in outcomes if po.code == request.GET.get('po')), None)
+    risk = request.GET.get('risk') == '1'
+    selected = None if risk else next((po for po in outcomes if po.code == request.GET.get('po')), None)
 
     students = User.objects.filter(role=User.Role.STUDENT)
     for word in query.split():
         students = students.filter(
             Q(first_name__icontains=word) | Q(last_name__icontains=word) | Q(student_number__startswith=word)
         )
-    if selected:
+    if risk:
+        students = students.filter(pk__in=students_at_risk(threshold).values('student')).annotate(
+            low_count=Count('po_snapshots', filter=Q(po_snapshots__score__lt=threshold)),
+        ).order_by('-low_count', 'last_name', 'first_name', 'pk')
+    elif selected:
         students = students.filter(
             po_snapshots__program_outcome=selected, po_snapshots__score__lt=threshold,
         ).annotate(selected_score=F('po_snapshots__score')).order_by('selected_score', 'pk')
@@ -115,6 +127,8 @@ def student_list(request):
         'rows': [(s, [(po.code, scores.get((s.pk, po.pk))) for po in outcomes]) for s in page],
         'outcomes': outcomes,
         'selected': selected,
+        'risk': risk,
+        'risk_limit': RISK_LIMIT,
         'threshold': threshold,
         'query': query,
         'params': params.urlencode(),

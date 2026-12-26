@@ -4,6 +4,7 @@ from decimal import Decimal
 from django.urls import reverse
 
 from .models import ProgramOutcome, StudentPOSnapshot, User
+from .reports import RISK_LIMIT
 from .summaries import refresh_summaries
 from .test_views import SeededTestCase
 
@@ -74,3 +75,21 @@ class DepartmentTests(SeededTestCase):
         with self.assertNumQueries(8):
             self.client.get(self.list_url)
 
+    def test_risk_list_has_students_low_in_several_outcomes(self):
+        outcomes = list(ProgramOutcome.objects.all()[:RISK_LIMIT])
+        at_risk = User.objects.create_user('riskli', role=User.Role.STUDENT)
+        almost = User.objects.create_user('sinirda', role=User.Role.STUDENT)
+        for po in outcomes:
+            StudentPOSnapshot.objects.create(student=at_risk, program_outcome=po, score=40)
+        for po in outcomes[1:]:
+            StudentPOSnapshot.objects.create(student=almost, program_outcome=po, score=40)
+
+        dashboard = self.client.get(reverse('department_dashboard'))
+        response = self.client.get(self.list_url, {'risk': '1', 'esik': 60})
+        students = {student.username: student.low_count for student in response.context['page']}
+        self.assertEqual(students.get('riskli'), RISK_LIMIT)
+        self.assertNotIn('sinirda', students)
+        self.assertEqual(response.context['page'].paginator.count, dashboard.context['at_risk'])
+        # Eşik düşünce liste de küçülür
+        page = self.client.get(self.list_url, {'risk': '1', 'esik': 40}).context['page']
+        self.assertNotIn('riskli', [student.username for student in page])
