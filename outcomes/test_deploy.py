@@ -41,7 +41,7 @@ class SeedOnStartTests(SeededTestCase):
         Course.objects.all().delete()
         call_command('seed_demo', if_empty=True, students=5, stdout=StringIO())
         self.assertEqual(User.objects.filter(username__startswith='ogr').count(), 5)
-        self.assertEqual(Course.objects.count(), 8)
+        self.assertEqual(Course.objects.count(), 9)
 
 
 class HostingSettingsTests(SimpleTestCase):

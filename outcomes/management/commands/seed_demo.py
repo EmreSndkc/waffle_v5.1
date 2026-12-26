@@ -29,31 +29,31 @@ from outcomes.services import POCalculatorService
 # Yalnızca yerel demo içindir; gerçek ortamda --password ile değiştirin.
 DEMO_PASSWORD = 'waffle-demo-2026'
 
-# 11 Program Çıktısı (MÜDEK ölçütlerine göre mühendislik programı çıktıları, kısaltılmış).
-# TODO: Bölümün resmi PO metniyle birebir karşılaştırılacak.
+# Bölümün 11 program çıktısı. Açıklamalar Bilgi Paketi'ndeki resmî metindir:
+# https://obs.acibadem.edu.tr/oibs/bologna/progLearnOutcomes.aspx?lang=tr&curSunit=6246
 PROGRAM_OUTCOMES = [
     ('PO1', 'Matematik, fen ve mühendislik bilgisi',
-     'Matematik, fen bilimleri ve bilgisayar mühendisliğine özgü konularda yeterli bilgi birikimi; bu bilgileri karmaşık mühendislik problemlerinde kullanabilme.'),
+     'Matematik, fen bilimleri ve ilgili mühendislik disiplinine özgü konularda yeterli bilgi birikimi; bu alanlardaki kuramsal ve uygulamalı bilgileri, karmaşık mühendislik problemlerinde kullanabilme becerisi.'),
     ('PO2', 'Problem tanımlama ve çözme',
-     'Karmaşık mühendislik problemlerini tanımlama, formüle etme ve çözme; bu amaçla uygun analiz ve modelleme yöntemlerini seçip uygulama.'),
+     'Karmaşık mühendislik problemlerini saptama, tanımlama, formüle etme ve çözme becerisi; bu amaçla uygun analiz ve modelleme yöntemlerini seçme ve uygulama becerisi.'),
     ('PO3', 'Tasarım',
-     'Karmaşık bir sistemi, süreci veya ürünü gerçekçi kısıtlar ve koşullar altında, belirli gereksinimleri karşılayacak şekilde tasarlama.'),
+     'Karmaşık bir sistemi, süreci, cihazı veya ürünü gerçekçi kısıtlar ve koşullar altında, belirli gereksinimleri karşılayacak şekilde tasarlama becerisi; bu amaçla modern tasarım yöntemlerini uygulama becerisi.'),
     ('PO4', 'Modern araç kullanımı',
-     'Mühendislik uygulamalarında karşılaşılan problemler için gerekli modern teknik ve araçları seçme, kullanma; bilişim teknolojilerini etkin kullanma.'),
+     'Mühendislik uygulamalarında karşılaşılan karmaşık problemlerin analizi ve çözümü için gerekli olan modern teknik ve araçları geliştirme, seçme ve kullanma becerisi; bilişim teknolojilerini etkin bir şekilde kullanma becerisi.'),
     ('PO5', 'Deney tasarlama ve veri analizi',
-     'Mühendislik problemlerinin incelenmesi için deney tasarlama, deney yapma, veri toplama, sonuçları analiz etme ve yorumlama.'),
+     'Karmaşık mühendislik problemlerinin veya disipline özgü araştırma konularının incelenmesi için deney tasarlama, deney yapma, veri toplama, sonuçları analiz etme ve yorumlama becerisi.'),
     ('PO6', 'Takım çalışması',
-     'Disiplin içi ve çok disiplinli takımlarda etkin biçimde çalışabilme; bireysel çalışma becerisi.'),
+     'Disiplin içi ve çok disiplinli takımlarda etkin biçimde çalışabilme becerisi; bireysel çalışma becerisi.'),
     ('PO7', 'İletişim',
-     'Sözlü ve yazılı etkin iletişim kurma; en az bir yabancı dil bilgisi; etkin rapor yazma, sunum yapma, açık talimat verme ve alma.'),
+     'Türkçe sözlü ve yazılı etkin iletişim kurma becerisi; en az bir yabancı dil bilgisi; etkin rapor yazma ve yazılı raporları anlama, tasarım ve üretim raporları hazırlayabilme, etkin sunum yapabilme, açık ve anlaşılır talimat verme ve alma becerisi.'),
     ('PO8', 'Yaşam boyu öğrenme',
-     'Yaşam boyu öğrenmenin gerekliliği bilinci; bilgiye erişebilme, bilim ve teknolojideki gelişmeleri izleme ve kendini sürekli yenileme.'),
+     'Yaşam boyu öğrenmenin gerekliliği bilinci; bilgiye erişebilme, bilim ve teknolojideki gelişmeleri izleme ve kendini sürekli yenileme becerisi.'),
     ('PO9', 'Etik ve mesleki sorumluluk',
      'Etik ilkelerine uygun davranma, mesleki ve etik sorumluluk bilinci; mühendislik uygulamalarında kullanılan standartlar hakkında bilgi.'),
     ('PO10', 'Proje yönetimi ve girişimcilik',
-     'Proje yönetimi, risk yönetimi ve değişiklik yönetimi gibi iş hayatındaki uygulamalar hakkında bilgi; girişimcilik, yenilikçilik ve sürdürülebilir kalkınma hakkında farkındalık.'),
+     'Proje yönetimi, risk yönetimi ve değişiklik yönetimi gibi, iş hayatındaki uygulamalar hakkında bilgi; girişimcilik, yenilikçilik hakkında farkındalık; sürdürülebilir kalkınma hakkında bilgi.'),
     ('PO11', 'Toplumsal etki',
-     'Mühendislik uygulamalarının evrensel ve toplumsal boyutlarda sağlık, çevre ve güvenlik üzerindeki etkileri; mühendislik çözümlerinin hukuksal sonuçları konusunda farkındalık.'),
+     'Mühendislik uygulamalarının evrensel ve toplumsal boyutlarda sağlık, çevre ve güvenlik üzerindeki etkileri ve çağın mühendislik alanına yansıyan sorunları hakkında bilgi; mühendislik çözümlerinin hukuksal sonuçları konusunda farkındalık.'),
 ]
 
 # rol → (kullanıcı adı, ad, soyad, is_staff, is_superuser)
@@ -80,7 +80,7 @@ COURSES = [
     {
         # Hocanın örneği: Midterm→LO1 %60, Project→LO1 %40, Midterm→LO2 %40, Project→LO2 %100;
         # LO1→PO1 1.0, LO2→PO1 0.5, LO2→PO2 1.0  (tam sayı karşılığı 2 : 1 : 2)
-        'code': 'CSE 311', 'title': 'Software Engineering', 'instructor': 'hoca.yazilim',
+        'code': 'CSE 311', 'title': 'Software', 'instructor': 'hoca.yazilim',
         'los': [('LO1', 'Yazılım gereksinimlerini analiz eder ve modeller.'),
                 ('LO2', 'Bir yazılım projesini takım halinde tasarlar ve gerçekleştirir.')],
         'assessments': ['Midterm', 'Project'],
@@ -101,9 +101,9 @@ COURSES = [
                   ('LO3', 'PO6', 4), ('LO3', 'PO7', 3)],
     },
     {
-        'code': 'MAT 241', 'title': 'Linear Algebra', 'instructor': 'hoca.mat',
-        'los': [('LO1', 'Doğrusal denklem sistemlerini çözer.'),
-                ('LO2', 'Özdeğer ve özvektör problemlerini modeller.')],
+        'code': 'MAT 241', 'title': 'Discrete Mathematics', 'instructor': 'hoca.mat',
+        'los': [('LO1', 'Mantık, küme ve sayma problemlerini çözer.'),
+                ('LO2', 'Gerçek problemleri graflarla modeller.')],
         'assessments': ['Midterm', 'Final'],
         'assessment_lo': [('Midterm', 'LO1', '0.70'), ('Final', 'LO1', '0.30'),
                           ('Midterm', 'LO2', '0.20'), ('Final', 'LO2', '0.80')],
