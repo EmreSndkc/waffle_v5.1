@@ -70,6 +70,8 @@ Her gece 03:00'te `backups/` klasörüne yedek alınır, son 7 gün saklanır. G
 
 ### Canlı yayın
 
+Site: https://waffle-feyd.onrender.com (ücretsiz planda 15 dakika kullanılmazsa uyur, ilk açılış bir dakika sürebilir)
+
 `main` dalı testlerden geçince Render'da kendiliğinden yayına alınır (`.github/workflows/cd.yml`, `render.yaml`). Kurulum: [docs/deploy.md](docs/deploy.md).
 
 ### Ortam değişkenleri

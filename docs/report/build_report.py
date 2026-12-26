@@ -18,7 +18,7 @@ import markdown
 
 HERE = Path(__file__).resolve().parent
 DOCS, REPO = HERE.parent, HERE.parent.parent
-TEAM = "Emre Sandıkçı (EmreSndkc), Burak (brkznqr), Mehmet Emin Özkanca (eminozkanca), Mehmet Berke Eyigün (Berkegn)"
+TEAM = "Emre Sandıkçı (EmreSndkc), Burak Zöngür (brkznqr), Mehmet Emin Özkanca (eminozkanca), Mehmet Berke Eyigün (Berkegn)"
 PULL_REQUESTS = "Fifteen pull requests were merged by 23 December."
 CHROME = os.environ.get("CHROME") or next(
     path for path in (
