@@ -9,11 +9,13 @@ from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
+from .course_plan import plan_from_database, plan_from_form, plan_from_syllabus, save_plan
 from .csv_import import REQUIRED_COLUMNS, build_preview, load_preview, parse_grade_csv, sign_preview
 from .grading import GradeChange, StaleGradesError, apply_grade_changes, format_score, parse_score
-from .models import Assessment_LO_Mapping, LO_PO_Mapping, ProgramOutcome, StudentGrade, User
+from .models import LO_PO_Mapping, ProgramOutcome, StudentGrade, User
 from .permissions import courses_visible_to, role_required
 from .services import POCalculatorService
+from .syllabus import SyllabusError, parse_syllabus
 
 WEIGHT_CHOICES = range(0, 6)  # 0 = eşleme yok
 PREVIEW_ROWS = 300  # önizlemede gösterilen en çok satır; onayda hepsi yazılır
@@ -188,7 +190,7 @@ def save_lo_po_weights(course, weights):
 
 @role_required(User.Role.INSTRUCTOR)
 def lo_po_matrix(request, course_id):
-    """Dersin LO × PO ağırlık matrisi (0–5) ve değerlendirme → LO ağırlıkları (salt okunur)."""
+    """Dersin LO × PO ağırlık matrisi (0–5)."""
     course = get_own_course(request, course_id)
     outcomes = list(course.learning_outcomes.order_by('code'))
     program_outcomes = list(ProgramOutcome.objects.order_by('id'))
@@ -215,14 +217,9 @@ def lo_po_matrix(request, course_id):
         (m.learning_outcome_id, m.program_outcome_id): m.weight
         for m in LO_PO_Mapping.objects.filter(learning_outcome__course=course)
     }
-    lo_weights = {
-        (m.assessment_id, m.learning_outcome_id): m.weight
-        for m in Assessment_LO_Mapping.objects.filter(assessment__course=course)
-    }
     return render(request, 'outcomes/lo_po_matrix.html', {
         'course': course,
         'program_outcomes': program_outcomes,
-        'outcomes': outcomes,
         'choices': WEIGHT_CHOICES,
         'rows': [
             {'lo': lo, 'cells': [
@@ -231,8 +228,69 @@ def lo_po_matrix(request, course_id):
             ]}
             for lo in outcomes
         ],
-        'assessment_rows': [
-            {'assessment': a, 'weights': [lo_weights.get((a.pk, lo.pk)) for lo in outcomes]}
-            for a in course.assessments.order_by('id')
-        ],
     })
+
+
+def render_plan(request, course, plan, source=None, warning=None, status=200):
+    program_outcomes = list(ProgramOutcome.objects.all())
+    return render(request, 'outcomes/course_plan.html', {
+        'course': course,
+        'plan': plan,
+        'source': source,
+        'warning': warning,
+        'columns': plan.outcomes,
+        'assessment_rows': [
+            (row, [(i, lo, row.shares.get(i, '')) for i, lo in enumerate(plan.outcomes)]) for row in plan.assessments
+        ],
+        'program_outcomes': program_outcomes,
+        'po_rows': [
+            (row, [(po, row.po_weights.get(po.pk, 0)) for po in program_outcomes]) for row in plan.outcomes
+        ] if plan.has_po_weights else [],
+        'choices': WEIGHT_CHOICES,
+    }, status=status)
+
+
+@role_required(User.Role.INSTRUCTOR)
+def course_plan(request, course_id):
+    """Dersin kazanımları, değerlendirmeleri ve yüzdeleri. Tek hata varsa hiçbir şey kaydedilmez."""
+    course = get_own_course(request, course_id)
+    if request.method != 'POST':
+        plan = plan_from_database(course)
+        if not plan.outcomes and not plan.assessments:
+            plan.add_blank_rows(outcomes=3, assessments=2)
+        return render_plan(request, course, plan)
+
+    plan = plan_from_form(course, request.POST)
+    if 'add' in request.POST:  # satır ekleme: yazılanlar korunur, hiçbir şey kaydedilmez
+        plan.add_blank_rows(**{request.POST['add']: 1} if request.POST['add'] in ('outcomes', 'assessments') else {})
+        return render_plan(request, course, plan, source=request.POST.get('source'))
+    if not plan.errors:
+        try:
+            save_plan(course, plan)
+        except IntegrityError:
+            plan.errors.append('Aynı kod ya da ad başka bir satırda kayıtlı. Kodları değiştirip yeniden deneyin.')
+        else:
+            messages.success(request, 'Ders planı kaydedildi. PO puanları yeni plana göre hesaplandı.')
+            return redirect('course_plan', course_id=course.pk)
+    return render_plan(request, course, plan, source=request.POST.get('source'), status=400)
+
+
+@role_required(User.Role.INSTRUCTOR)
+@require_POST
+def syllabus_import(request, course_id):
+    """Syllabus PDF'ini okuyup plan sayfasını dolu gösterir. Hoca kaydedene kadar hiçbir şey yazılmaz."""
+    course = get_own_course(request, course_id)
+    uploaded = request.FILES.get('file')
+    if uploaded is None:
+        messages.error(request, 'Önce bir PDF dosyası seçin.')
+        return redirect('course_plan', course_id=course.pk)
+    try:
+        syllabus = parse_syllabus(uploaded)
+    except SyllabusError as exc:
+        messages.error(request, f'{uploaded.name} okunamadı. {exc}')
+        return redirect('course_plan', course_id=course.pk)
+
+    warning = None
+    if not syllabus.mentions(course.code):
+        warning = f'Dosyada {course.code} kodu geçmiyor. Doğru dersin syllabus\'ını yüklediğinizden emin olun.'
+    return render_plan(request, course, plan_from_syllabus(course, syllabus), source=uploaded.name, warning=warning)

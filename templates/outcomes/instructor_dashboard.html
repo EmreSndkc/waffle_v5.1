@@ -8,10 +8,10 @@
   <a class="course-code" href="{% url 'grade_entry' c.pk %}">{{ c.code }}</a>
   <div class="course-main">
     <h2>{{ c.title }}</h2>
-    <p class="muted">{{ c.term }}, {{ c.student_count }} öğrenci, {{ c.assessment_count }} değerlendirme{% if c.expected_grades %}. <strong>{% if c.grade_count >= c.expected_grades %}Tüm notlar girildi.{% else %}{{ c.missing_grades }} not eksik.{% endif %}</strong>{% endif %}</p>
+    <p class="muted">{{ c.term }}, {{ c.student_count }} öğrenci, {% if c.assessment_count %}{{ c.assessment_count }} değerlendirme{% else %}ders planı henüz girilmedi{% endif %}{% if c.expected_grades %}. <strong>{% if c.grade_count >= c.expected_grades %}Tüm notlar girildi.{% else %}{{ c.missing_grades }} not eksik.{% endif %}</strong>{% endif %}</p>
     <div class="course-actions">
-      <a class="btn" href="{% url 'grade_entry' c.pk %}">Not gir</a>
-      <a class="btn quiet" href="{% url 'lo_po_matrix' c.pk %}">LO→PO matrisi</a>
+      {% if c.assessment_count %}<a class="btn" href="{% url 'grade_entry' c.pk %}">Not gir</a>
+      <a class="btn quiet" href="{% url 'course_plan' c.pk %}">Ders planı</a>{% else %}<a class="btn" href="{% url 'course_plan' c.pk %}">Dersi kur</a>{% endif %}
     </div>
   </div>
   <div class="scroll"><table class="waffle-grid" aria-label="{{ c.code }} dersinin program çıktısı ortalamaları">

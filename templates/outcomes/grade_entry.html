@@ -33,6 +33,6 @@
   </form>
 </section>
 {% else %}
-<section class="block"><p class="empty">Not girmek için derste en az bir öğrenci ve bir değerlendirme olmalı.</p></section>
+<section class="block"><p class="empty">Not girmek için derste en az bir öğrenci ve bir değerlendirme olmalı. {% if not assessments %}<a href="{% url 'course_plan' course.pk %}">Ders planını girin</a>.{% endif %}</p></section>
 {% endif %}
 {% endblock %}

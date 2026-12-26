@@ -125,6 +125,14 @@ CSV yükleme iki adımdır: önizlemede eski ve yeni notlar yan yana görünür,
 
 Kayıt tek transaction'dır: önce bütün girdiler doğrulanır, tek bir hata varsa hiçbir not yazılmaz ve hatalar satır numarasıyla listelenir. PO puanları etkilenen her öğrenci için bir kez yeniden hesaplanır.
 
+## Ders planı ve syllabus
+
+**Derslerim → Ders planı** sayfasında kazanımlar (LO), değerlendirmeler ve hangi sınavın hangi kazanımı yüzde kaç etkilediği girilir.
+
+Elle yazmak yerine syllabus yüklenebilir: dersin [Bilgi Paketi](https://obs.acibadem.edu.tr/oibs/bologna/) sayfası tarayıcıdan PDF olarak kaydedilir ve seçilir. Sistem kazanımları, sınav yüzdelerini ve 1–5 PO katkı tablosunu okuyup sayfayı doldurur. Hoca kontrol edip kaydedene kadar veritabanına hiçbir şey yazılmaz. Türkçe ve İngilizce sayfalar okunur; taranmış (yazısı seçilemeyen) PDF okunmaz.
+
+Plan tek transaction'da yazılır ve etkilenen her öğrencinin PO puanı bir kez yeniden hesaplanır. Notu girilmiş bir değerlendirme silinemez.
+
 ## LO→PO matrisi
 
 **Derslerim → LO→PO matrisi** sayfasında her Learning Outcome'ın 11 PO'ya katkısı 0–5 arası seçilir (0 = katkı yok). Kaydedince dersten notu olan öğrencilerin PO puanları güncellenir.
