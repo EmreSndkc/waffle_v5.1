@@ -111,6 +111,9 @@ COURSES = [
     },
 ]
 
+# İlk canlı sürümün (22 Aralık) örnek verisindeki yanlış ders kodları. Üçü birden varsa veri o sürümden kalmadır.
+OUTDATED_COURSES = ('CSE 341', 'ENG 301', 'CSE 401')
+
 # Rol grupları: admin panelinde hangi rol hangi modeli değiştirebilir
 OUTCOME_MODELS = ['programoutcome', 'course', 'enrollment', 'learningoutcome', 'lo_po_mapping',
                   'assessment', 'assessment_lo_mapping', 'studentgrade', 'studentposnapshot', 'user']
@@ -133,14 +136,17 @@ class Command(BaseCommand):
     def add_arguments(self, parser):
         parser.add_argument('--password', default=os.environ.get('DEMO_PASSWORD') or DEMO_PASSWORD,
                             help='Demo kullanıcılarının parolası (ya da DEMO_PASSWORD ortam değişkeni)')
-        parser.add_argument('--if-empty', action='store_true', help='Veritabanında ders varsa hiçbir şey yapma')
+        parser.add_argument('--if-empty', action='store_true', help='Veritabanında ders varsa dokunma (ilk sürümün eski örnek verisi hariç, o yenilenir)')
         parser.add_argument('--students', type=int, default=0, help='seed_large ile bu kadar öğrenci daha ekle')
 
     @transaction.atomic
     def handle(self, *args, **options):
         if options['if_empty'] and Course.objects.exists():
-            self.stdout.write('Veritabanı dolu, demo verisi yüklenmedi.')
-            return
+            if Course.objects.filter(code__in=OUTDATED_COURSES).count() < len(OUTDATED_COURSES):
+                self.stdout.write('Veritabanı dolu, demo verisi yüklenmedi.')
+                return
+            self._clear_outcome_data()
+            self.stdout.write('Eski örnek veri silindi, yenisi yükleniyor.')
         password = options['password']
 
         for code, title, description in PROGRAM_OUTCOMES:
@@ -216,6 +222,14 @@ class Command(BaseCommand):
         ))
         if options['students']:
             call_command('seed_large', students=options['students'], stdout=self.stdout)
+
+    @staticmethod
+    def _clear_outcome_data():
+        # Notlar tek SQL ile silinir; satır satır silinirse her not için PO puanı yeniden hesaplanır
+        grades = StudentGrade.objects.all()
+        grades._raw_delete(grades.db)
+        Course.objects.all().delete()
+        User.objects.filter(role=User.Role.STUDENT).delete()
 
     def _seed_user(self, username, first, last, role, password, **extra):
         user, _ = User.objects.update_or_create(

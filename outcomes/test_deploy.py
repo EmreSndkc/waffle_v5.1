@@ -12,6 +12,7 @@ from django.db import OperationalError
 from django.test import SimpleTestCase
 from django.urls import reverse
 
+from .management.commands.seed_demo import OUTDATED_COURSES
 from .models import Course, StudentGrade, User
 from .test_views import SeededTestCase
 
@@ -42,6 +43,17 @@ class SeedOnStartTests(SeededTestCase):
         call_command('seed_demo', if_empty=True, students=5, stdout=StringIO())
         self.assertEqual(User.objects.filter(username__startswith='ogr').count(), 5)
         self.assertEqual(Course.objects.count(), 9)
+
+    def test_data_of_the_first_release_is_replaced_once(self):
+        for code in OUTDATED_COURSES:
+            Course.objects.create(code=code, title='Eski')
+        call_command('seed_demo', if_empty=True, students=5, stdout=StringIO())
+        self.assertFalse(Course.objects.filter(code__in=OUTDATED_COURSES).exists())
+        self.assertEqual(Course.objects.count(), 9)
+
+        User.objects.filter(username='elif').update(first_name='Değişti')
+        call_command('seed_demo', if_empty=True, students=5, stdout=StringIO())
+        self.assertEqual(User.objects.get(username='elif').first_name, 'Değişti')
 
 
 class HostingSettingsTests(SimpleTestCase):
