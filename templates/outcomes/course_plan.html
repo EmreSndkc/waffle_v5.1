@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% block title %}{{ course.code }} ders planı{% endblock %}
+{% block content %}
+{% include "outcomes/_course_head.html" with tab='plan' %}
+{% if plan.errors %}<div class="alert alert-error" role="alert">Plan kaydedilmedi. Düzeltilecekler:<ul>{% for error in plan.errors %}<li>{{ error }}</li>{% endfor %}</ul></div>{% endif %}
+{% if warning %}<div class="alert alert-error" role="alert">{{ warning }}</div>{% endif %}
+{% if source %}
+<div class="alert" role="status">{{ source }} okundu, henüz hiçbir şey kaydedilmedi. Aşağıyı kontrol edin, gerekirse düzeltin ve kaydedin. Syllabus hangi sınavın hangi kazanımı ölçtüğünü yazmadığı için yüzdeler bütün kazanımlara aynı uygulandı.</div>
+{% else %}
+<section class="block">
+  <h2>Syllabus'tan doldur</h2>
+  <p class="muted">Dersin Bilgi Paketi sayfasını tarayıcıdan PDF olarak kaydedip yükleyin. Kazanımlar, sınav yüzdeleri ve PO katkıları okunur; siz onaylamadan hiçbir şey kaydedilmez.</p>
+  <form method="post" action="{% url 'syllabus_import' course.pk %}" enctype="multipart/form-data" class="row-form">
+    {% csrf_token %}
+    <input type="file" name="file" accept=".pdf,application/pdf" required aria-label="Syllabus PDF'i">
+    <button type="submit" class="btn">Syllabus'ı oku</button>
+  </form>
+</section>
+{% endif %}
+
+<form method="post" action="{% url 'course_plan' course.pk %}" data-unsaved>
+  {% csrf_token %}
+  <input type="hidden" name="lo_count" value="{{ plan.outcomes|length }}">
+  <input type="hidden" name="as_count" value="{{ plan.assessments|length }}">
+  {% if source %}<input type="hidden" name="source" value="{{ source }}">{% endif %}
+  <section class="block">
+    <h2>Ders kazanımları</h2>
+    <div class="scroll"><table class="plan">
+      <thead><tr><th>Kod</th><th>Dersi bitiren öğrenci ne yapabilir?</th><th class="num">Sil</th></tr></thead>
+      <tbody>
+      {% for row in plan.outcomes %}{% with i=forloop.counter0 %}
+        <tr>
+          <td><input type="hidden" name="lo-{{ i }}-id" value="{{ row.pk|default_if_none:''|stringformat:'s' }}"><input type="text" name="lo-{{ i }}-code" value="{{ row.code }}" maxlength="10" class="code" aria-label="{{ forloop.counter }}. kazanımın kodu"></td>
+          <td><textarea name="lo-{{ i }}-text" rows="2" aria-label="{{ row.code }} açıklaması">{{ row.description }}</textarea></td>
+          <td class="num"><input type="checkbox" name="lo-{{ i }}-remove"{% if row.remove %} checked{% endif %} aria-label="{{ row.code }} silinsin"></td>
+        </tr>
+      {% endwith %}{% endfor %}
+      </tbody>
+    </table></div>
+    <button type="submit" name="add" value="outcomes" class="btn quiet" formnovalidate>Kazanım ekle</button>
+  </section>
+
+  <section class="block">
+    <h2>Değerlendirmeler ve yüzdeleri</h2>
+    <p class="muted">Her sütun bir kazanım: o kazanımın puanı hangi sınavdan yüzde kaç gelsin? Boş bırakılan sınav o kazanımı ölçmez. Toplamın 100 olması gerekmez, oran önemlidir.</p>
+    <div class="scroll"><table class="plan shares">
+      <thead><tr><th>Değerlendirme</th><th>Tam puan</th>{% for lo in columns %}<th class="num" title="{{ lo.description }}">{{ lo.code }} %</th>{% endfor %}<th class="num">Sil</th></tr></thead>
+      <tbody>
+      {% for row, cells in assessment_rows %}{% with j=forloop.counter0 %}
+        <tr>
+          <td><input type="hidden" name="as-{{ j }}-id" value="{{ row.pk|default_if_none:''|stringformat:'s' }}"><input type="text" name="as-{{ j }}-name" value="{{ row.name }}" maxlength="100" aria-label="{{ forloop.counter }}. değerlendirmenin adı"></td>
+          <td><input type="text" inputmode="decimal" name="as-{{ j }}-max" value="{{ row.max_score }}" class="short" aria-label="{{ row.name }} tam puanı"></td>
+          {% for i, lo, share in cells %}<td class="num"><input type="text" inputmode="numeric" name="s-{{ j }}-{{ i }}" value="{{ share }}" class="short" aria-label="{{ row.name }}, {{ lo.code }} yüzdesi"></td>{% endfor %}
+          <td class="num"><input type="checkbox" name="as-{{ j }}-remove"{% if row.remove %} checked{% endif %} aria-label="{{ row.name }} silinsin"></td>
+        </tr>
+      {% endwith %}{% endfor %}
+      </tbody>
+    </table></div>
+    <button type="submit" name="add" value="assessments" class="btn quiet" formnovalidate>Değerlendirme ekle</button>
+  </section>
+
+  {% if po_rows %}
+  <section class="block">
+    <h2>Program çıktılarına katkı</h2>
+    <p class="muted">Syllabus'taki katkı tablosundan okundu. 1 çok az, 5 çok yüksek; 0 katkı yok.</p>
+    <div class="scroll"><table class="matrix">
+      <thead><tr><th>Ders kazanımı (LO)</th>{% for po in program_outcomes %}<th title="{{ po.title }}">{{ po.code }}</th>{% endfor %}</tr></thead>
+      <tbody>
+      {% for row, cells in po_rows %}{% with i=forloop.counter0 %}{% if row.po_weights %}
+        <tr><td><strong>{{ row.code }}</strong> {{ row.description|truncatechars:80 }}</td>
+        {% for po, weight in cells %}<td><select name="p-{{ i }}-{{ po.pk|stringformat:'s' }}" aria-label="{{ row.code }} {{ po.code }}" class="w{{ weight }}">{% for w in choices %}<option value="{{ w }}"{% if w == weight %} selected{% endif %}>{{ w }}</option>{% endfor %}</select></td>{% endfor %}</tr>
+      {% endif %}{% endwith %}{% endfor %}
+      </tbody>
+    </table></div>
+  </section>
+  {% endif %}
+  <div class="form-foot"><button type="submit" class="btn">Ders planını kaydet</button>{% if source %}<a class="btn quiet" href="{% url 'course_plan' course.pk %}">Vazgeç</a>{% else %}<span class="muted small" data-unsaved-count role="status">Tüm değişiklikler kayıtlı</span>{% endif %}</div>
+</form>
+{% endblock %}

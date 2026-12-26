@@ -14,10 +14,11 @@ Kaynak: `er.svg` (`python docs/diagrams/_gen_er.py` ile üretilir), `er.png` (ra
 | `Enrollment` | `id` | `student_id → User`, `course_id → Course` | `(student_id, course_id)` | — | `(course_id, student_id)` |
 | `LearningOutcome` | `id` | `course_id → Course` | `(course_id, code)` | — | — |
 | `LO_PO_Mapping` | `id` | `learning_outcome_id`, `program_outcome_id` | `(learning_outcome_id, program_outcome_id)` | `weight` 1–5 | `(program_outcome_id, learning_outcome_id)` |
-| `Assessment` | `id` | `course_id → Course` | `(course_id, name)` | — | — |
+| `Assessment` | `id` | `course_id → Course` | `(course_id, name)` | `max_score` 0–100 | — |
 | `Assessment_LO_Mapping` | `id` | `assessment_id`, `learning_outcome_id` | `(assessment_id, learning_outcome_id)` | `weight > 0` | `(learning_outcome_id, assessment_id)` |
 | `StudentGrade` | `id` | `student_id → User`, `assessment_id → Assessment` | `(student_id, assessment_id)` | `score` 0–100 | `(assessment_id, student_id)` |
 | `StudentPOSnapshot` | `id` | `student_id → User`, `program_outcome_id → ProgramOutcome` | `(student_id, program_outcome_id)` | — | `(program_outcome_id, score)` |
+| `CoursePOSummary` (materialized view) | `id` | `course_id`, `program_outcome_id` | `id` | — | — |
 
 ## Tasarım notları
 

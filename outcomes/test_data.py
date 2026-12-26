@@ -83,6 +83,14 @@ class CommandTests(SeededTestCase):
         elif_po1 = StudentPOSnapshot.objects.get(student__username='elif', program_outcome__code='PO1')
         self.assertEqual(elif_po1.score, Decimal('84.95'))
 
+    def test_seed_large_measures_every_outcome_and_leaves_one_course_to_set_up(self):
+        call_command('seed_large', students=5, stdout=StringIO())
+        measured = StudentPOSnapshot.objects.filter(student__username='can', score__isnull=False)
+        self.assertEqual(measured.count(), 11)
+        course = Course.objects.get(code='CSE 220')
+        self.assertTrue(course.enrollments.exists())
+        self.assertFalse(course.assessments.exists() or course.learning_outcomes.exists())
+
     @skipUnlessDBFeature('has_select_for_update')
     def test_table_sizes_lists_every_table(self):
         out = StringIO()

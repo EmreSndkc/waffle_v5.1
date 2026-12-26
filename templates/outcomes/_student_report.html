@@ -1,17 +1,31 @@
 {% load waffle %}
+<div class="page-head profile-head">
+  <div>
+    <h1>{{ student.get_full_name|default:student.username }}</h1>
+    {% if student.student_number %}<p>Öğrenci no {{ student.student_number }}</p>{% endif %}
+  </div>
+  <p class="say">{% if best %}En güçlü çıktı <strong>{{ best.po.title }}</strong> ({{ best.score|floatformat:1 }}).{% if low %} <strong class="below">{% for row in low %}{{ row.po.title }}{% if not forloop.last %}, {% endif %}{% endfor %}</strong> {{ threshold }} eşiğinin altında.{% else %} {{ threshold }} eşiğinin altında kalan çıktı yok.{% endif %} 11 çıktının {% if measured_count == 11 %}hepsi{% else %}{{ measured_count }} tanesi{% endif %} ölçüldü.{% else %}Notlarınız girildikçe program çıktısı puanlarınız burada görünür.{% endif %}</p>
+</div>
+
+{% if flow %}
+<section class="flow">{% include "outcomes/_flow_map.html" %}
+  <p class="muted small">Bir satırın üstüne gelince hangi notlardan beslendiği görünür. Çizgi kalınlaştıkça payı büyür. Çubuklardaki çentik {{ threshold }} eşiğidir.</p>
+</section>
+{% endif %}
+
 <div class="cols">
-  <section class="panel">
-    <div class="panel-head">
-      <h2>Program çıktıları</h2>
-      <div class="legend">
-        <span><i class="key-avg"></i>bölüm ortalaması</span>
-        <span><i class="key-limit"></i>eşik ({{ threshold }})</span>
-        <span><i class="key-low"></i>eşiğin altında</span>
-      </div>
+  <section>
+    <div class="section-head">
+      <h2>Çıktı çıktı ayrıntı</h2>
+      <div class="legend"><span><i class="key-avg"></i>bölüm ortalaması</span><span><i class="key-limit"></i>eşik (<b data-threshold>{{ threshold|floatformat }}</b>)</span></div>
     </div>
-    <div class="po-axis" aria-hidden="true"><span></span><span></span><span class="po-scale"><span style="left:0">0</span><span style="left:50%">50</span><span style="left:100%">100</span></span><span></span><span></span></div>
+    <div class="simulator no-print" data-simulator="{{ threshold|css }}" hidden>
+      <label for="esik">Eşik <output for="esik">{{ threshold|floatformat }}</output></label>
+      <input type="range" id="esik" min="40" max="95" step="1" value="{{ threshold|css }}">
+      <p role="status"></p>
+    </div>
     {% for row in profile %}
-    <details class="po{% if row.score is None %} none{% elif row.score|is_low %} low{% endif %}">
+    <details data-po="{{ row.po.code }}" data-score="{{ row.score|default_if_none:''|stringformat:'s' }}" class="po{% if row.score is None %} none{% elif row.score|is_low %} low{% endif %}">
       <summary>
         <span class="po-code">{{ row.po.code }}</span>
         <span class="po-title">{{ row.po.title }}</span>
@@ -24,6 +38,11 @@
       </summary>
       <div class="po-body small">
         <p class="muted">{{ row.po.description }}</p>
+        {% if row.shares %}
+        <h3>Bu puan nereden geldi?</h3>
+        <div class="shares-bar" aria-hidden="true">{% for share in row.shares %}<i class="{{ share.course|course_color }}" style="flex-grow:{{ share.percent }}"></i>{% endfor %}</div>
+        <ul class="shares-list">{% for share in row.shares %}<li class="{{ share.course|course_color }}"><strong>%{{ share.percent }}</strong> {{ share.course.code }}</li>{% endfor %}</ul>
+        {% endif %}
         {% if row.sources %}
         <div class="scroll"><table>
           <thead><tr><th>Bu puana katkı veren kazanım</th><th class="num">Ağırlık</th><th class="num">Kazanım puanı</th></tr></thead>
@@ -36,16 +55,17 @@
     {% endfor %}
   </section>
 
-  <section class="panel">
-    <h2>Notlar</h2>
-    <table>
+  <section>
+    <div class="section-head"><h2>Notlar</h2></div>
+    <table class="grade-list">
     {% for course, grades in grades_by_course %}
-      <tbody>
-        <tr><td colspan="2" style="border-bottom:0;padding-bottom:0"><strong>{{ course.code }}</strong> <span class="muted">{{ course.title }}</span></td></tr>
-        {% for g in grades %}<tr><td>{{ g.assessment.name }}</td><td class="num">{{ g.score|floatformat }} <span class="muted">/ {{ g.assessment.max_score|floatformat }}</span></td></tr>
+      <tbody class="{{ course|course_color }}">
+        <tr><th colspan="2" scope="rowgroup">{{ course.code }} <span>{{ course.title }}</span></th></tr>
+        {% for g in grades %}<tr><td>{{ g.assessment.name }}</td><td class="num"><strong>{{ g.score|floatformat }}</strong> <span class="muted">/ {{ g.assessment.max_score|floatformat }}</span></td></tr>
         {% empty %}<tr><td colspan="2" class="muted">Henüz not girilmedi.</td></tr>{% endfor %}
       </tbody>
-    {% empty %}<tr><td class="empty">Kayıtlı ders yok.</td></tr>{% endfor %}
+    {% empty %}<tbody><tr><td class="empty">Kayıtlı ders yok.</td></tr></tbody>{% endfor %}
     </table>
+    <p class="no-print" style="margin-top:28px"><button type="button" class="btn quiet" data-print>Yazdır veya PDF kaydet</button></p>
   </section>
 </div>

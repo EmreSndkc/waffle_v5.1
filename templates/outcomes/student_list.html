@@ -3,27 +3,30 @@
 {% block title %}Öğrenciler{% endblock %}
 {% block content %}
 <div class="page-head"><div>
-  <h1>{% if selected %}{{ selected.code }} için {{ threshold }} altında kalanlar{% else %}Öğrenciler{% endif %}</h1>
-  <p>{% if selected %}{{ selected.title }}. {% endif %}{{ page.paginator.count }} öğrenci{% if query %}, arama: "{{ query }}"{% endif %}.</p>
+  <h1>{% if risk %}Risk altındaki öğrenciler{% elif selected %}{{ selected.code }} için {{ threshold }} altında kalanlar{% else %}Öğrenciler{% endif %}</h1>
+  <p>{% if risk %}{{ risk_limit }} veya daha fazla çıktıda {{ threshold }} altında. {% elif selected %}{{ selected.title }}. {% endif %}{{ page.paginator.count }} öğrenci{% if query %}, arama: "{{ query }}"{% endif %}.</p>
 </div></div>
-<section class="panel">
+<section>
   <form method="get" class="row-form" style="margin-bottom:24px">
     <label>Ad, soyad veya numara<input type="search" name="q" value="{{ query }}"></label>
-    <label>Program çıktısı
-      <select name="po"><option value="">Hepsi</option>{% for po in outcomes %}<option value="{{ po.code }}"{% if po == selected %} selected{% endif %}>{{ po.code }} {{ po.title }}</option>{% endfor %}</select></label>
+    {% if not risk %}<label>Program çıktısı
+      <select name="po"><option value="">Hepsi</option>{% for po in outcomes %}<option value="{{ po.code }}"{% if po == selected %} selected{% endif %}>{{ po.code }} {{ po.title }}</option>{% endfor %}</select></label>{% endif %}
     <label>Eşik<input type="number" name="esik" min="0" max="100" value="{{ threshold }}" style="width:90px"></label>
     <button class="btn">Listele</button>
-    {% if query or selected %}<a class="btn quiet" href="{% url 'student_list' %}">Temizle</a>{% endif %}
+    {% if query or selected or risk %}<a class="btn quiet" href="{% url 'student_list' %}">Temizle</a>{% endif %}
+    {% if risk %}<input type="hidden" name="risk" value="1">{% endif %}
   </form>
+  <p class="chips"><a class="chip" href="{% url 'student_list' %}{% if not risk %}?risk=1&amp;esik={{ threshold }}{% endif %}"{% if risk %} aria-current="true"{% endif %}>{{ risk_limit }} veya daha fazla çıktıda {{ threshold }} altında{% if risk %}<span class="sr"> filtresini kaldır</span>{% endif %}</a></p>
   {% if rows %}
   <div class="scroll"><table class="names">
-    <thead><tr><th>Öğrenci</th><th>Numara</th>{% if selected %}<th class="num">{{ selected.code }} puanı</th>{% endif %}<th class="num">PO1–PO11</th></tr></thead>
+    <thead><tr><th>Öğrenci</th><th>Numara</th>{% if selected %}<th class="num">{{ selected.code }} puanı</th>{% endif %}{% if risk %}<th class="num">Altında kalan çıktı</th>{% endif %}<th class="num">PO1–PO11</th></tr></thead>
     <tbody>
     {% for student, cells in rows %}
       <tr>
         <td><a href="{% url 'student_detail' student.pk %}">{{ student.get_full_name|default:student.username }}</a></td>
         <td class="muted">{{ student.student_number|default:'' }}</td>
         {% if selected %}<td class="num"><strong>{{ student.selected_score|floatformat:1 }}</strong></td>{% endif %}
+        {% if risk %}<td class="num"><strong class="below">{{ student.low_count }}</strong></td>{% endif %}
         <td class="num">{% po_strip cells %}</td>
       </tr>
     {% endfor %}
@@ -34,7 +37,6 @@
     <span class="muted">Sayfa {{ page.number }} / {{ page.paginator.num_pages }}</span>
     {% if page.has_next %}<a class="btn quiet" href="?{% if params %}{{ params }}&amp;{% endif %}sayfa={{ page.next_page_number }}">Sonraki</a>{% else %}<span></span>{% endif %}
   </div>
-  {% heat_legend %}
   {% else %}<p class="empty">Bu ölçütlere uyan öğrenci yok.</p>{% endif %}
 </section>
 {% endblock %}

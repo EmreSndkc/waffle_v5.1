@@ -35,6 +35,7 @@ class ApplyResult:
     created: int = 0
     updated: int = 0
     deleted: int = 0
+    students: int = 0  # PO puanı yeniden hesaplanan öğrenci
 
     @property
     def total(self) -> int:
@@ -48,7 +49,12 @@ class ApplyResult:
             parts.append(f'{self.updated} güncelleme')
         if self.deleted:
             parts.append(f'{self.deleted} silme')
-        return ', '.join(parts) or 'değişiklik yok'
+        text = ', '.join(parts) or 'değişiklik yok'
+        return f'{text}. {recalculated(self.students)}'.strip()
+
+
+def recalculated(count: int) -> str:
+    return f'{count} öğrencinin PO puanları güncellendi.' if count else ''
 
 
 def parse_score(raw: str, assessment: Assessment) -> Optional[Decimal]:
@@ -91,7 +97,7 @@ def apply_grade_changes(changes: Iterable[GradeChange], seen: Optional[SeenScore
     result = ApplyResult()
     # Satırlar sabit sırada kilitlenir: aynı anda yüklenen iki dosya birbirini kilitlemez (deadlock)
     changes = sorted(changes, key=lambda change: (change.student_id, change.assessment_id))
-    with POCalculatorService.deferred_recalculation():
+    with POCalculatorService.deferred_recalculation() as affected:
         for change in changes:
             grade = (
                 StudentGrade.objects.select_for_update()
@@ -115,4 +121,5 @@ def apply_grade_changes(changes: Iterable[GradeChange], seen: Optional[SeenScore
             grade.score = change.score
             grade.full_clean()
             grade.save()
+    result.students = len(affected)
     return result

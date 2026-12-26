@@ -12,6 +12,8 @@ urlpatterns = [
     path('hoca/ders/<int:course_id>/notlar/yukle/onayla/', instructor_views.grade_import_confirm,
          name='grade_import_confirm'),
     path('hoca/ders/<int:course_id>/notlar/sablon.csv', instructor_views.grade_template, name='grade_template'),
+    path('hoca/ders/<int:course_id>/plan/', instructor_views.course_plan, name='course_plan'),
+    path('hoca/ders/<int:course_id>/plan/syllabus/', instructor_views.syllabus_import, name='syllabus_import'),
     path('hoca/ders/<int:course_id>/lo-po/', instructor_views.lo_po_matrix, name='lo_po_matrix'),
     path('bolum/', views.department_dashboard, name='department_dashboard'),
     path('bolum/ogrenciler/', views.student_list, name='student_list'),

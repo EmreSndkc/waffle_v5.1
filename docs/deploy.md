@@ -19,6 +19,10 @@ Yeni sürüm açılmazsa Render eskisini yayında tutar ve GitHub Actions kırm�
    - **Variables** sekmesine `SITE_URL` adıyla sitenin adresini ekleyin.
 6. GitHub'da **Actions → CD → Run workflow** ile deneyin.
 
+## Örnek veri
+
+Açılışta veritabanı boşsa örnek veri yüklenir, doluysa dokunulmaz. İlk sürümden kalan yanlış ders kodları bulunursa veri bir kez silinip yenisiyle değiştirilir.
+
 ## Ücretsiz planın sınırları
 
 - 15 dakika kullanılmayan site uyur, açılması yaklaşık bir dakika sürer. **Sunumdan 5 dakika önce açın.**

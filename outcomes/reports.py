@@ -4,12 +4,15 @@ from decimal import Decimal
 
 from django.db.models import Avg, Count, Q
 
+from .flow import student_flow
 from .models import CoursePOSummary, LO_PO_Mapping, ProgramOutcome, StudentGrade, StudentPOSnapshot
 from .services import POCalculatorService
 from .summaries import PO_AVERAGES_KEY, cached
 
 # Bir PO'nun "karşılandı" sayıldığı alt sınır (100 üzerinden)
 PASS_THRESHOLD = Decimal('60')
+# Bu kadar çıktıda eşiğin altında kalan öğrenci erken uyarı listesine girer
+RISK_LIMIT = 3
 
 
 def department_po_averages():
@@ -21,6 +24,34 @@ def department_po_averages():
         StudentPOSnapshot.objects.values('program_outcome')
         .annotate(average=Avg('score')).values_list('program_outcome', 'average')
     ))
+
+
+def score_shares(sources):
+    """
+    Puanın yüzde kaçı hangi dersten geldi: her kazanımın ağırlık × puanı ÷ toplam, ders ders toplanır.
+    Tam sayıya yuvarlanan yüzdelerin toplamı hep 100 olur (artan, küsuratı en büyük derslere verilir).
+    """
+    parts = {}
+    for source in sources:
+        course = source['lo'].course
+        parts[course] = parts.get(course, 0) + source['weight'] * source['score']
+    total = sum(parts.values())
+    if not total:
+        return []
+    exact = {course: 100 * part / total for course, part in parts.items()}
+    percents = {course: int(value) for course, value in exact.items()}
+    by_fraction = sorted(exact, key=lambda course: exact[course] - percents[course], reverse=True)
+    for course in by_fraction[:100 - sum(percents.values())]:
+        percents[course] += 1
+    return [{'course': course, 'percent': percent} for course, percent in percents.items()]
+
+
+def students_at_risk(threshold):
+    """En az RISK_LIMIT çıktıda eşiğin altında kalan öğrencilerin kimlikleri (GROUP BY ... HAVING)."""
+    return (
+        StudentPOSnapshot.objects.filter(score__lt=threshold).values('student')
+        .annotate(low_count=Count('pk')).filter(low_count__gte=RISK_LIMIT)
+    )
 
 
 def student_po_profile(student):
@@ -43,7 +74,8 @@ def student_po_profile(student):
         sources[mapping.program_outcome_id].append({'lo': lo, 'weight': mapping.weight, 'score': lo_scores[lo.pk]})
 
     return [
-        {'po': po, 'score': scores.get(po.pk), 'average': averages.get(po.pk), 'sources': sources[po.pk]}
+        {'po': po, 'score': scores.get(po.pk), 'average': averages.get(po.pk),
+         'sources': sources[po.pk], 'shares': score_shares(sources[po.pk])}
         for po in ProgramOutcome.objects.all()
     ]
 
@@ -59,12 +91,15 @@ def student_grades_by_course(student):
 def student_report(student):
     """Öğrenci profili / yazdırılabilir rapor sayfasının verisi."""
     profile = student_po_profile(student)
+    grades_by_course = student_grades_by_course(student)
     measured = [row for row in profile if row['score'] is not None]
     return {
         'student': student,
         'profile': profile,
-        'grades_by_course': student_grades_by_course(student),
+        'grades_by_course': grades_by_course,
+        'flow': student_flow(profile, grades_by_course),
         'measured_count': len(measured),
+        'best': max(measured, key=lambda row: row['score'], default=None),
         'low': [row for row in measured if row['score'] < PASS_THRESHOLD],
         'threshold': PASS_THRESHOLD,
     }

@@ -1,89 +1,63 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 760" font-family="Helvetica, Arial, sans-serif">
-  <defs>
-    <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
-      <path d="M0 0L10 5L0 10z" fill="#333"/>
-    </marker>
-  </defs>
-  <rect width="1280" height="760" fill="#fff"/>
-  <text x="640" y="44" text-anchor="middle" font-size="28" font-weight="bold" fill="#111">Waffle 5.1 — System Architecture</text>
-
-  <!-- Tarayıcı -->
-  <rect x="30" y="250" width="230" height="260" rx="12" fill="#eef4ff" stroke="#2f5fb3" stroke-width="2.5"/>
-  <text x="145" y="288" text-anchor="middle" font-size="24" font-weight="bold" fill="#1d3f7a">Browser</text>
-  <text x="145" y="318" text-anchor="middle" font-size="17" fill="#333">(HTML / Django admin)</text>
-  <g font-size="19" fill="#111">
-    <text x="60" y="366">• Admin</text>
-    <text x="60" y="400">• Department Head</text>
-    <text x="60" y="434">• Instructor</text>
-    <text x="60" y="468">• Student</text>
-  </g>
-
-  <!-- Django -->
-  <rect x="400" y="90" width="430" height="620" rx="14" fill="#f0f9f1" stroke="#2c7a3d" stroke-width="2.5"/>
-  <text x="615" y="130" text-anchor="middle" font-size="24" font-weight="bold" fill="#1d5a2b">Django application server</text>
-  <text x="615" y="158" text-anchor="middle" font-size="17" fill="#333">Python 3 · Django 4.2 · WSGI</text>
-
-  <rect x="430" y="185" width="370" height="90" rx="8" fill="#fff" stroke="#2c7a3d" stroke-width="1.8"/>
-  <text x="615" y="220" text-anchor="middle" font-size="20" font-weight="bold" fill="#111">config/</text>
-  <text x="615" y="250" text-anchor="middle" font-size="17" fill="#333">settings · urls · environment variables</text>
-
-  <rect x="430" y="300" width="370" height="385" rx="8" fill="#fff" stroke="#2c7a3d" stroke-width="1.8"/>
-  <text x="615" y="335" text-anchor="middle" font-size="20" font-weight="bold" fill="#111">outcomes/ (app)</text>
-
-  <rect x="455" y="355" width="320" height="80" rx="6" fill="#e3f3e6" stroke="#2c7a3d" stroke-width="1.4"/>
-  <text x="615" y="388" text-anchor="middle" font-size="19" font-weight="bold" fill="#111">Admin panel / Views</text>
-  <text x="615" y="415" text-anchor="middle" font-size="16" fill="#333">authentication + role check</text>
-
-  <rect x="455" y="460" width="320" height="95" rx="6" fill="#e3f3e6" stroke="#2c7a3d" stroke-width="1.4"/>
-  <text x="615" y="493" text-anchor="middle" font-size="19" font-weight="bold" fill="#111">POCalculatorService</text>
-  <text x="615" y="519" text-anchor="middle" font-size="16" fill="#333">Grade → LO → PO, transaction.atomic</text>
-  <text x="615" y="541" text-anchor="middle" font-size="16" fill="#333">score = Σ(weight × score) ÷ Σ weight</text>
-
-  <rect x="455" y="580" width="320" height="85" rx="6" fill="#e3f3e6" stroke="#2c7a3d" stroke-width="1.4"/>
-  <text x="615" y="613" text-anchor="middle" font-size="19" font-weight="bold" fill="#111">Models (Django ORM)</text>
-  <text x="615" y="640" text-anchor="middle" font-size="16" fill="#333">User, Course, LO, PO, Grade, Snapshot</text>
-
-  <line x1="615" y1="435" x2="615" y2="458" stroke="#333" stroke-width="2" marker-end="url(#arr)"/>
-  <line x1="615" y1="555" x2="615" y2="578" stroke="#333" stroke-width="2" marker-end="url(#arr)"/>
-
-  <!-- Dış servisler -->
-  <rect x="970" y="90" width="280" height="150" rx="12" fill="#fff5e6" stroke="#b36b00" stroke-width="2.5"/>
-  <text x="1110" y="126" text-anchor="middle" font-size="22" font-weight="bold" fill="#7a4a00">PostgreSQL</text>
-  <text x="1110" y="156" text-anchor="middle" font-size="16" fill="#333">normalized OLTP tables</text>
-  <text x="1110" y="180" text-anchor="middle" font-size="16" fill="#333">+ StudentPOSnapshot</text>
-  <text x="1110" y="216" text-anchor="middle" font-size="15" font-style="italic" fill="#555">SQLite if POSTGRES_DB unset</text>
-
-  <rect x="970" y="265" width="280" height="125" rx="12" fill="#fdecec" stroke="#b33a3a" stroke-width="2.5"/>
-  <text x="1110" y="301" text-anchor="middle" font-size="22" font-weight="bold" fill="#7a1f1f">Redis cache</text>
-  <text x="1110" y="331" text-anchor="middle" font-size="16" fill="#333">report / average queries</text>
-  <text x="1110" y="366" text-anchor="middle" font-size="15" font-style="italic" fill="#555">in-memory cache if REDIS_URL unset</text>
-
-  <rect x="970" y="415" width="280" height="125" rx="12" fill="#f3ecfb" stroke="#6b3fa0" stroke-width="2.5"/>
-  <text x="1110" y="451" text-anchor="middle" font-size="22" font-weight="bold" fill="#47276e">SMTP e-mail</text>
-  <text x="1110" y="481" text-anchor="middle" font-size="16" fill="#333">notifications and risk alerts</text>
-  <text x="1110" y="516" text-anchor="middle" font-size="15" font-style="italic" fill="#555">console if EMAIL_HOST unset</text>
-
-  <rect x="970" y="565" width="280" height="145" rx="12" fill="#eef1f4" stroke="#4a5866" stroke-width="2.5"/>
-  <text x="1110" y="601" text-anchor="middle" font-size="22" font-weight="bold" fill="#2a3540">File storage</text>
-  <text x="1110" y="631" text-anchor="middle" font-size="16" fill="#333">MEDIA_ROOT (media/)</text>
-  <text x="1110" y="657" text-anchor="middle" font-size="16" fill="#333">Excel/CSV grade files</text>
-  <text x="1110" y="681" text-anchor="middle" font-size="16" fill="#333">syllabus PDFs</text>
-
-  <!-- Oklar -->
-  <g stroke="#333" stroke-width="2.2" fill="none">
-    <line x1="260" y1="360" x2="398" y2="360" marker-end="url(#arr)"/>
-    <line x1="400" y1="410" x2="262" y2="410" marker-end="url(#arr)"/>
-    <line x1="830" y1="165" x2="968" y2="165" marker-end="url(#arr)" marker-start="url(#arr)"/>
-    <line x1="830" y1="328" x2="968" y2="328" marker-end="url(#arr)" marker-start="url(#arr)"/>
-    <line x1="830" y1="478" x2="968" y2="478" marker-end="url(#arr)"/>
-    <line x1="830" y1="638" x2="968" y2="638" marker-end="url(#arr)" marker-start="url(#arr)"/>
-  </g>
-  <g font-size="16" fill="#111" text-anchor="middle">
-    <text x="329" y="350">HTTP(S) request</text>
-    <text x="329" y="434">HTML response</text>
-    <text x="899" y="155">SQL (ORM)</text>
-    <text x="899" y="318">get / set</text>
-    <text x="899" y="468">SMTP</text>
-    <text x="899" y="628">read / write</text>
-  </g>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1500 960" font-family="Helvetica, Arial, sans-serif">
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#333"/></marker></defs>
+<rect width="1500" height="960" fill="#fff"/>
+<rect x="30" y="330" width="230" height="200" rx="10" fill="#eef4ff" stroke="#1d3f7a" stroke-width="2.5"/>
+<text x="145.0" y="366" text-anchor="middle" font-size="24" font-weight="bold" font-style="normal" fill="#1d3f7a">Browser</text>
+<text x="145.0" y="396" text-anchor="middle" font-size="18.5" font-weight="normal" font-style="normal" fill="#222">Department head</text>
+<text x="145.0" y="422" text-anchor="middle" font-size="18.5" font-weight="normal" font-style="normal" fill="#222">Instructor</text>
+<text x="145.0" y="448" text-anchor="middle" font-size="18.5" font-weight="normal" font-style="normal" fill="#222">Student</text>
+<text x="145.0" y="474" text-anchor="middle" font-size="18.5" font-weight="normal" font-style="normal" fill="#222">Administrator</text>
+<rect x="420" y="60" width="440" height="700" rx="14" fill="#f0f9f1" stroke="#1d5a2b" stroke-width="2.5"/>
+<text x="640" y="100" text-anchor="middle" font-size="26" font-weight="bold" font-style="normal" fill="#1d5a2b">Web app</text>
+<text x="640" y="128" text-anchor="middle" font-size="18.5" font-weight="normal" font-style="normal" fill="#222">Django 5.2, gunicorn, WhiteNoise</text>
+<rect x="445" y="150" width="390" height="130" rx="8" fill="#fff" stroke="#1d5a2b" stroke-width="1.8"/>
+<text x="640" y="186" text-anchor="middle" font-size="21" font-weight="bold" font-style="normal" fill="#111">Roles and pages</text>
+<text x="640" y="218" text-anchor="middle" font-size="18.5" font-weight="normal" font-style="normal" fill="#222">permissions.py, views.py</text>
+<text x="640" y="246" text-anchor="middle" font-size="18.5" font-weight="normal" font-style="normal" fill="#222">a user opens only what the role allows</text>
+<rect x="445" y="302" width="390" height="130" rx="8" fill="#fff" stroke="#1d5a2b" stroke-width="1.8"/>
+<text x="640" y="338" text-anchor="middle" font-size="21" font-weight="bold" font-style="normal" fill="#111">Course setup and grade entry</text>
+<text x="640" y="370" text-anchor="middle" font-size="18.5" font-weight="normal" font-style="normal" fill="#222">syllabus.py, grading.py, csv_import.py</text>
+<text x="640" y="398" text-anchor="middle" font-size="18.5" font-weight="normal" font-style="normal" fill="#222">one transaction: all or nothing</text>
+<rect x="445" y="454" width="390" height="130" rx="8" fill="#fff" stroke="#1d5a2b" stroke-width="1.8"/>
+<text x="640" y="490" text-anchor="middle" font-size="21" font-weight="bold" font-style="normal" fill="#111">PO calculation</text>
+<text x="640" y="522" text-anchor="middle" font-size="18.5" font-weight="normal" font-style="normal" fill="#222">services.py: grade → LO → PO</text>
+<text x="640" y="550" text-anchor="middle" font-size="18.5" font-weight="normal" font-style="normal" fill="#222">score = Σ(weight × score) ÷ Σ weight</text>
+<rect x="445" y="606" width="390" height="130" rx="8" fill="#fff" stroke="#1d5a2b" stroke-width="1.8"/>
+<text x="640" y="642" text-anchor="middle" font-size="21" font-weight="bold" font-style="normal" fill="#111">Read / write routing</text>
+<text x="640" y="674" text-anchor="middle" font-size="18.5" font-weight="normal" font-style="normal" fill="#222">replication.py</text>
+<text x="640" y="702" text-anchor="middle" font-size="18.5" font-weight="normal" font-style="normal" fill="#222">writes → primary, dashboards → replica</text>
+<rect x="1130" y="60" width="340" height="130" rx="10" fill="#fdeeee" stroke="#8a1f1f" stroke-width="2.5"/>
+<text x="1300.0" y="96" text-anchor="middle" font-size="24" font-weight="bold" font-style="normal" fill="#8a1f1f">Redis cache</text>
+<text x="1300.0" y="126" text-anchor="middle" font-size="18.5" font-weight="normal" font-style="normal" fill="#222">department PO averages</text>
+<text x="1300.0" y="152" text-anchor="middle" font-size="18.5" font-weight="normal" font-style="normal" fill="#222">60 s, cleared when a grade changes</text>
+<rect x="1130" y="300" width="340" height="160" rx="10" fill="#fff5e6" stroke="#7a4a00" stroke-width="2.5"/>
+<text x="1300.0" y="336" text-anchor="middle" font-size="24" font-weight="bold" font-style="normal" fill="#7a4a00">PostgreSQL primary</text>
+<text x="1300.0" y="366" text-anchor="middle" font-size="18.5" font-weight="normal" font-style="normal" fill="#222">grades, PO snapshots,</text>
+<text x="1300.0" y="392" text-anchor="middle" font-size="18.5" font-weight="normal" font-style="normal" fill="#222">materialized view course × PO</text>
+<text x="1300.0" y="418" text-anchor="middle" font-size="18.5" font-weight="normal" font-style="normal" fill="#222">READ COMMITTED</text>
+<rect x="1130" y="600" width="340" height="160" rx="10" fill="#fff5e6" stroke="#7a4a00" stroke-width="2.5"/>
+<text x="1300.0" y="636" text-anchor="middle" font-size="24" font-weight="bold" font-style="normal" fill="#7a4a00">PostgreSQL replica</text>
+<text x="1300.0" y="666" text-anchor="middle" font-size="18.5" font-weight="normal" font-style="normal" fill="#222">read-only copy</text>
+<text x="1300.0" y="692" text-anchor="middle" font-size="18.5" font-weight="normal" font-style="normal" fill="#222">keeps dashboards open</text>
+<text x="1300.0" y="718" text-anchor="middle" font-size="18.5" font-weight="normal" font-style="normal" fill="#222">REPEATABLE READ</text>
+<rect x="1130" y="850" width="340" height="90" rx="10" fill="#eef1f4" stroke="#3d4b57" stroke-width="2.5"/>
+<text x="1300.0" y="886" text-anchor="middle" font-size="24" font-weight="bold" font-style="normal" fill="#3d4b57">Nightly backup</text>
+<text x="1300.0" y="916" text-anchor="middle" font-size="18.5" font-weight="normal" font-style="normal" fill="#222">pg_dump at 03:00, last 7 days</text>
+<rect x="420" y="850" width="440" height="90" rx="10" fill="#f5effc" stroke="#5a2f92" stroke-width="2.5"/>
+<text x="640.0" y="886" text-anchor="middle" font-size="24" font-weight="bold" font-style="normal" fill="#5a2f92">GitHub Actions → Render</text>
+<text x="640.0" y="916" text-anchor="middle" font-size="18.5" font-weight="normal" font-style="normal" fill="#222">tests on every push, deploys main</text>
+<polyline points="260,430 420,430" fill="none" stroke="#333" stroke-width="2.6" marker-end="url(#a)" marker-start="url(#a)"/>
+<text x="340" y="415" text-anchor="middle" font-size="18" font-weight="bold" font-style="normal" fill="#333">HTTPS</text>
+<polyline points="860,125 1130,125" fill="none" stroke="#333" stroke-width="2.6" marker-end="url(#a)" marker-start="url(#a)"/>
+<text x="995" y="110" text-anchor="middle" font-size="18" font-weight="bold" font-style="normal" fill="#333">get / set</text>
+<polyline points="860,380 1130,380" fill="none" stroke="#333" stroke-width="2.6" marker-end="url(#a)" marker-start="url(#a)"/>
+<text x="995" y="341" text-anchor="middle" font-size="18" font-weight="bold" font-style="normal" fill="#333">grades, weights,</text>
+<text x="995" y="364" text-anchor="middle" font-size="18" font-weight="bold" font-style="normal" fill="#333">logins: write + read</text>
+<polyline points="1130,680 860,680" fill="none" stroke="#333" stroke-width="2.6" marker-end="url(#a)"/>
+<text x="995" y="665" text-anchor="middle" font-size="18" font-weight="bold" font-style="normal" fill="#333">dashboards: read</text>
+<polyline points="1300,460 1300,600" fill="none" stroke="#333" stroke-width="2.6" marker-end="url(#a)"/>
+<text x="1288" y="537" text-anchor="end" font-size="18" font-weight="bold" font-style="normal" fill="#333">WAL stream</text>
+<polyline points="1300,760 1300,850" fill="none" stroke="#333" stroke-width="2.6" marker-end="url(#a)"/>
+<polyline points="640,850 640,760" fill="none" stroke="#333" stroke-width="2.6" stroke-dasharray="9 6" marker-end="url(#a)"/>
+<text x="652" y="812" text-anchor="start" font-size="18" font-weight="bold" font-style="normal" fill="#333">deploy</text>
 </svg>

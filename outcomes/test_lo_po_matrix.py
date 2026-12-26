@@ -54,8 +54,9 @@ class LoPoMatrixTests(SeededTestCase):
             assessment__lo_mappings__learning_outcome=self.lo
         ).values('student').distinct().count()
         with patch.object(POCalculatorService, 'calculate_student_profile') as calculate:
-            self.client.post(self.url, data)
+            response = self.client.post(self.url, data, follow=True)
         self.assertEqual(calculate.call_count, graded)
+        self.assertContains(response, f'{graded} öğrencinin PO puanları güncellendi')
 
     def test_access_rules(self):
         self.assertContains(self.client.get(self.url), 'Matrisi kaydet')

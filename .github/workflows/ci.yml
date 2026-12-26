@@ -1,5 +1,5 @@
 # CI: her push ve pull request'te kodu kontrol eder ve testleri iki veritabanında çalıştırır.
-#  - sqlite   : README'deki "sıfır ayar" kurulumun bozulmadığını gösterir
+#  - sqlite   : README'deki "sıfır ayar" kurulumun en yeni Python'da çalıştığını gösterir
 #  - postgres : üretimdeki veritabanı (select_for_update, CHECK kısıtları gerçekten çalışır)
 name: CI
 
@@ -54,7 +54,7 @@ jobs:
 
       - uses: actions/setup-python@v5
         with:
-          python-version: '3.12'
+          python-version: ${{ matrix.database == 'postgres' && '3.12' || '3.14' }}
           cache: pip
           cache-dependency-path: |
             requirements.txt
