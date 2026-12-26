@@ -3,7 +3,7 @@
 {% block content %}
 {% include "outcomes/_course_head.html" with tab='grades' %}
 <div class="alert alert-error" role="alert">{{ file_name }} yüklenmedi: {{ errors|length }} hata var. Hiçbir not yazılmadı.</div>
-<section class="panel">
+<section class="block">
   <h2>Düzeltilecek satırlar</h2>
   <ul>{% for error in errors|slice:":100" %}<li>{{ error }}</li>{% endfor %}</ul>
   {% if errors|length > 100 %}<p class="muted">İlk 100 hata gösteriliyor.</p>{% endif %}

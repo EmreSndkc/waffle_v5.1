@@ -3,7 +3,7 @@
 {% block title %}CSV önizlemesi{% endblock %}
 {% block content %}
 {% include "outcomes/_course_head.html" with tab='grades' %}
-<section class="panel">
+<section class="block">
   <h2>{{ file_name }}: henüz hiçbir not yazılmadı</h2>
   <p class="muted">{% if overwritten %}Kayıtlı <strong>{{ overwritten }} notun üzerine yazılacak</strong>{% if added %}, {{ added }} yeni not eklenecek{% endif %}.{% else %}{{ added }} yeni not eklenecek. Kayıtlı hiçbir not değişmeyecek.{% endif %}{% if unchanged %} {{ unchanged }} not zaten aynı.{% endif %}{% if skipped %} Notu boş {{ skipped }} satır atlandı.{% endif %}</p>
   <div class="scroll"><table>

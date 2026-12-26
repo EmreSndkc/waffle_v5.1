@@ -1,7 +1,7 @@
 """
 Ölçek verisi:  python manage.py seed_large --students 500
 
-seed_demo'nun üzerine 5 ders ve rastgele (ama her çalıştırmada aynı) öğrenciler ekler.
+seed_demo'nun üzerine 6 ders (biri planı boş, syllabus denemesi için) ve rastgele (ama her çalıştırmada aynı) öğrenciler ekler.
 Üretilen öğrencilerin kullanıcı adı "ogr0001" biçimindedir ve parolaları yoktur (giriş yapamazlar).
 Tekrar çalıştırılabilir: var olan kayıtları atlar.
 """
@@ -42,19 +42,23 @@ EXTRA_COURSES = [
         ('Veri toplar, temizler ve görselleştirir.', {'PO5': 5, 'PO4': 3}),
         ('Bulguları yazılı ve sözlü olarak sunar.', {'PO7': 4}),
     ]),
-    ('CSE 341', 'Computer Architecture', 'hoca.veri', 63, [
+    ('CSE 301', 'Computer Architecture', 'hoca.veri', 63, [
         ('İşlemci ve bellek tasarımını açıklar.', {'PO1': 4, 'PO3': 3}),
         ('Performans ölçümü için deney tasarlar.', {'PO5': 4}),
     ]),
-    ('ENG 301', 'Engineering Ethics', 'hoca.mat', 81, [
+    ('BME 220', 'Engineering Ethics', 'hoca.mat', 81, [
         ('Etik ikilemleri mesleki standartlarla değerlendirir.', {'PO9': 5}),
         ('Mühendisliğin toplumsal ve hukuki etkilerini tartışır.', {'PO11': 5, 'PO8': 2}),
     ]),
-    ('CSE 401', 'Graduation Project', 'hoca.yazilim', 77, [
+    ('CSE 405', 'Senior Design Project I', 'hoca.yazilim', 77, [
         ('Projeyi risk ve değişiklik yönetimiyle planlar.', {'PO10': 5, 'PO6': 3}),
         ('Yeni bir teknolojiyi kendi başına öğrenip uygular.', {'PO8': 5, 'PO3': 4}),
     ]),
 ]
+# Planı bilerek boş ders: demoda syllabus yüklenerek kurulur
+EMPTY_COURSE = ('CSE 220', 'Web Programming', 'hoca.yazilim')
+# Bu derslere seed_demo'daki adı bilinen öğrenciler de yazılır; böylece 11 PO'ları da dolar
+DEMO_STUDENT_COURSES = ('CSE 331', 'BME 220', 'CSE 405')
 ASSESSMENTS = [('Midterm', 100, '0.35', '0.35'), ('Quiz', 20, '0.15', '0.10'), ('Final', 100, '0.50', '0.55')]
 BATCH = 2000
 
@@ -82,20 +86,27 @@ class Command(BaseCommand):
 
         difficulty = {code: mean for code, _, _, mean, _ in EXTRA_COURSES}
         courses = [(c, list(c.assessments.order_by('id'))) for c in Course.objects.order_by('code')]
+        courses = [(course, assessments) for course, assessments in courses if assessments]
+        # Elif yalnızca CSE 311'de kalır: puanları hocanın örneğiyle aynı olmalı
+        named = list(User.objects.filter(enrollments__course__code='CSE 321', student_number__startswith='2023'))
+        extra = [(course, assessments) for course, assessments in courses if course.code in DEMO_STUDENT_COURSES]
         enrollments, grades = [], []
-        for student in students:
+        for student in students + named:
             ability = rng.gauss(0, 9)  # öğrencinin genel başarısı tüm derslerine yansır
-            for course, assessments in rng.sample(courses, k=min(rng.randint(4, 6), len(courses))):
+            chosen = extra if student in named else rng.sample(courses, k=min(rng.randint(4, 6), len(courses)))
+            for course, assessments in chosen:
                 enrollments.append(Enrollment(student=student, course=course))
                 for assessment in assessments:
                     percent = min(max(rng.gauss(difficulty.get(course.code, 71) + ability, 10), 5), 100)
                     score = (Decimal(round(percent)) * assessment.max_score / 100).quantize(Decimal('0.01'))
                     grades.append(StudentGrade(student=student, assessment=assessment, score=score))
+        empty_course = Course.objects.get(code=EMPTY_COURSE[0])
+        enrollments += [Enrollment(student=student, course=empty_course) for student in named + students[:20]]
         Enrollment.objects.bulk_create(enrollments, batch_size=BATCH, ignore_conflicts=True)
         StudentGrade.objects.bulk_create(grades, batch_size=BATCH, ignore_conflicts=True)
 
         # bulk_create sinyal göndermez; PO puanları burada toplu hesaplanır
-        count = POCalculatorService.recalculate_students(s.pk for s in students)
+        count = POCalculatorService.recalculate_students(s.pk for s in students + named)
         self.stdout.write(self.style.SUCCESS(
             f'{count} öğrenci hazır. Toplam: {Course.objects.count()} ders, {Enrollment.objects.count()} kayıt, '
             f'{StudentGrade.objects.count()} not.'
@@ -124,3 +135,7 @@ class Command(BaseCommand):
                     LO_PO_Mapping.objects.get_or_create(
                         learning_outcome=lo, program_outcome=outcomes[po_code], defaults={'weight': weight},
                     )
+        code, title, instructor = EMPTY_COURSE
+        Course.objects.get_or_create(
+            code=code, defaults={'title': title, 'instructor': User.objects.get(username=instructor)},
+        )

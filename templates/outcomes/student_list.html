@@ -6,7 +6,7 @@
   <h1>{% if selected %}{{ selected.code }} için {{ threshold }} altında kalanlar{% else %}Öğrenciler{% endif %}</h1>
   <p>{% if selected %}{{ selected.title }}. {% endif %}{{ page.paginator.count }} öğrenci{% if query %}, arama: "{{ query }}"{% endif %}.</p>
 </div></div>
-<section class="panel">
+<section>
   <form method="get" class="row-form" style="margin-bottom:24px">
     <label>Ad, soyad veya numara<input type="search" name="q" value="{{ query }}"></label>
     <label>Program çıktısı
@@ -34,7 +34,6 @@
     <span class="muted">Sayfa {{ page.number }} / {{ page.paginator.num_pages }}</span>
     {% if page.has_next %}<a class="btn quiet" href="?{% if params %}{{ params }}&amp;{% endif %}sayfa={{ page.next_page_number }}">Sonraki</a>{% else %}<span></span>{% endif %}
   </div>
-  {% heat_legend %}
   {% else %}<p class="empty">Bu ölçütlere uyan öğrenci yok.</p>{% endif %}
 </section>
 {% endblock %}

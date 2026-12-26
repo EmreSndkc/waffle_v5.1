@@ -4,6 +4,7 @@ from decimal import Decimal
 
 from django.db.models import Avg, Count, Q
 
+from .flow import student_flow
 from .models import CoursePOSummary, LO_PO_Mapping, ProgramOutcome, StudentGrade, StudentPOSnapshot
 from .services import POCalculatorService
 from .summaries import PO_AVERAGES_KEY, cached
@@ -59,12 +60,15 @@ def student_grades_by_course(student):
 def student_report(student):
     """Öğrenci profili / yazdırılabilir rapor sayfasının verisi."""
     profile = student_po_profile(student)
+    grades_by_course = student_grades_by_course(student)
     measured = [row for row in profile if row['score'] is not None]
     return {
         'student': student,
         'profile': profile,
-        'grades_by_course': student_grades_by_course(student),
+        'grades_by_course': grades_by_course,
+        'flow': student_flow(profile, grades_by_course),
         'measured_count': len(measured),
+        'best': max(measured, key=lambda row: row['score'], default=None),
         'low': [row for row in measured if row['score'] < PASS_THRESHOLD],
         'threshold': PASS_THRESHOLD,
     }

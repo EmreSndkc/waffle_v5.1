@@ -1,6 +1,7 @@
-<a class="back" href="{% url 'instructor_dashboard' %}">Derslerim</a>
-<div class="page-head" style="margin-bottom:16px"><div><h1>{{ course.code }} {{ course.title }}</h1></div></div>
+{% load waffle %}<a class="back" href="{% url 'instructor_dashboard' %}">Derslerim</a>
+<div class="course-head {{ course|course_color }}"><span class="course-code">{{ course.code }}</span><h1>{{ course.title }}</h1></div>
 <nav class="tabs" aria-label="Ders sayfaları">
   <a href="{% url 'grade_entry' course.pk %}"{% if tab == 'grades' %} aria-current="page"{% endif %}>Notlar</a>
+  <a href="{% url 'course_plan' course.pk %}"{% if tab == 'plan' %} aria-current="page"{% endif %}>Ders planı</a>
   <a href="{% url 'lo_po_matrix' course.pk %}"{% if tab == 'matrix' %} aria-current="page"{% endif %}>LO→PO matrisi</a>
 </nav>

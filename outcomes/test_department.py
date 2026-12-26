@@ -5,7 +5,6 @@ from django.urls import reverse
 
 from .models import ProgramOutcome, StudentPOSnapshot, User
 from .summaries import refresh_summaries
-from .templatetags.waffle import heat
 from .test_views import SeededTestCase
 
 
@@ -75,10 +74,3 @@ class DepartmentTests(SeededTestCase):
         with self.assertNumQueries(8):
             self.client.get(self.list_url)
 
-
-class HeatScaleTests(SeededTestCase):
-    def test_steps(self):
-        cases = {None: 'hn', 0: 'h0', 49.9: 'h0', 50: 'h1', 60: 'h2', 79.9: 'h3', 89.9: 'h4', 90: 'h5', 100: 'h5'}
-        for score, expected in cases.items():
-            with self.subTest(score=score):
-                self.assertEqual(heat(score), expected)

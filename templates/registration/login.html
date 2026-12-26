@@ -3,30 +3,34 @@
 {% block page %}
 <main class="login-page">
   <section class="login-story">
-    <span class="brand">{% include "_logo.html" %}Waffle</span>
-    <div>
-      <h1>Notlardan program çıktılarına</h1>
-      <p>Sınav ve proje notları, ders kazanımları üzerinden bölümün 11 program çıktısına dönüşür. Her öğrenci nerede güçlü, nerede eksik olduğunu görür.</p>
-    </div>
-    <div class="flow" role="img" aria-label="Örnek hesap: Vize 90 ve proje 80 notu, LO1 için 86,0 ve LO2 için 82,9 eder; PO1 85,0 ve PO2 82,9 çıkar.">
-      <div><b>90</b>Vize</div><div><b>86,0</b>LO1</div><div class="out"><b>85,0</b>PO1</div>
-      <div><b>80</b>Proje</div><div><b>82,9</b>LO2</div><div class="out"><b>82,9</b>PO2</div>
-    </div>
+    <span class="brand">Waffle</span>
+    <h1>Notlardan<br>program<br>çıktılarına</h1>
+    <figure>
+      <svg viewBox="0 0 560 176" role="img" aria-label="Örnek hesap: vize 90 ve proje 80; birinci kazanım 86,0, ikinci kazanım 82,9; PO1 85,0 ve PO2 82,9.">
+        <g fill="none" stroke="#2f49c4" stroke-opacity=".36">
+          <path d="M116 52H214" stroke-width="9"/><path d="M116 52C165 52 165 128 214 128" stroke-width="5"/>
+          <path d="M116 128C165 128 165 52 214 52" stroke-width="6"/><path d="M116 128H214" stroke-width="13"/>
+          <path d="M330 52H424" stroke-width="13"/><path d="M330 128C377 128 377 52 424 52" stroke-width="7"/><path d="M330 128H424" stroke-width="13"/>
+        </g>
+        <g fill="#2f49c4"><path d="M110 34h6v36h-6zM110 110h6v36h-6zM214 34h6v36h-6zM214 110h6v36h-6zM324 34h6v36h-6zM324 110h6v36h-6z"/></g>
+        <g class="cap"><text x="16" y="58">Vize</text><text x="16" y="134">Proje</text><text x="232" y="58">LO1</text><text x="232" y="134">LO2</text><text x="436" y="58">PO1</text><text x="436" y="134">PO2</text></g>
+        <g class="val" text-anchor="end"><text x="102" y="59">90</text><text x="102" y="135">80</text><text x="316" y="59">86,0</text><text x="316" y="135">82,9</text><text x="546" y="59">85,0</text><text x="546" y="135">82,9</text></g>
+      </svg>
+      <figcaption>Her çizgi bir ağırlık: kalınlaştıkça o notun payı büyür.</figcaption>
+    </figure>
   </section>
   <section class="login-form">
-    <div>
-      <h1>Giriş yap</h1>
-      {% if form.errors %}<div class="alert alert-error" role="alert">Kullanıcı adı veya parola hatalı. Kontrol edip yeniden deneyin.</div>{% endif %}
-      <form method="post">
-        {% csrf_token %}
-        <label for="id_username">Kullanıcı adı</label>
-        <input type="text" name="username" id="id_username" autofocus required autocomplete="username" autocapitalize="none" value="{{ form.username.value|default:'' }}">
-        <label for="id_password">Parola</label>
-        <input type="password" name="password" id="id_password" required autocomplete="current-password">
-        <input type="hidden" name="next" value="{{ next }}">
-        <button type="submit" class="btn">Giriş yap</button>
-      </form>
-    </div>
+    <h2>Giriş yap</h2>
+    {% if form.errors %}<div class="alert alert-error" role="alert">Kullanıcı adı veya parola hatalı. Kontrol edip yeniden deneyin.</div>{% endif %}
+    <form method="post">
+      {% csrf_token %}
+      <label for="id_username">Kullanıcı adı</label>
+      <input type="text" name="username" id="id_username" autofocus required autocomplete="username" autocapitalize="none" value="{{ form.username.value|default:'' }}">
+      <label for="id_password">Parola</label>
+      <input type="password" name="password" id="id_password" required autocomplete="current-password">
+      <input type="hidden" name="next" value="{{ next }}">
+      <button type="submit" class="btn">Giriş yap</button>
+    </form>
   </section>
 </main>
 {% endblock %}

@@ -11,7 +11,7 @@
 <body>
 {% block page %}
   <header class="topbar"><div class="topbar-in">
-    <a class="brand" href="{% url 'home' %}">{% include "_logo.html" %}Waffle</a>
+    <a class="brand" href="{% url 'home' %}">Waffle</a>
     {% if user.is_authenticated %}
       {% with here=request.resolver_match.url_name %}
       <nav aria-label="Ana menü">
@@ -23,7 +23,7 @@
       </nav>
       {% endwith %}
       <div class="who">
-        <div>{{ user.get_full_name|default:user.username }}<small>{{ user.get_role_display }}</small></div>
+        <span>{{ user.get_full_name|default:user.username }}<small>{{ user.get_role_display }}</small></span>
         <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button type="submit">Çıkış yap</button></form>
       </div>
     {% endif %}
