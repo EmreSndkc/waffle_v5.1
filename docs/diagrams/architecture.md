@@ -2,38 +2,15 @@
 
 ![Sistem mimarisi](architecture.png)
 
-Kaynak: `architecture.svg` (vektör), `architecture.png` (rapor ve slaytlar için).
+`architecture.svg`, `python docs/diagrams/_gen_architecture.py` ile üretilir.
 
-```mermaid
-flowchart LR
-    B["Tarayıcı<br/>Admin · Bölüm Başkanı · Öğretim Üyesi · Öğrenci"]
-    subgraph D["Django uygulama sunucusu"]
-        C["config/<br/>settings · urls"]
-        subgraph O["outcomes/ (app)"]
-            V["Admin paneli / View'lar"]
-            S["POCalculatorService"]
-            M["Modeller (ORM)"]
-            V --> S --> M
-        end
-    end
-    PG[("PostgreSQL<br/>OLTP tabloları + StudentPOSnapshot")]
-    R[("Redis cache")]
-    E["SMTP e-posta"]
-    F[("Dosya depolama<br/>Excel/CSV · syllabus PDF")]
-    B -- "HTTP(S)" --> D
-    D -- "SQL (ORM)" --> PG
-    D -- "get / set" --> R
-    D -- "SMTP" --> E
-    D -- "oku / yaz" --> F
-```
-
-## Bileşenler
-
-| Bileşen | Görevi | Ayar (`config/settings.py`) | Tanımlı değilse |
+| Bileşen | Görevi | Ayar | Tanımlı değilse |
 |---|---|---|---|
-| Tarayıcı | Dört rolün arayüzü (şimdilik Django admin) | — | — |
-| Django | İstekleri karşılar, yetki kontrolü yapar, PO hesaplar | `INSTALLED_APPS`, `AUTH_USER_MODEL` | — |
-| PostgreSQL | Kalıcı veri: normalize tablolar + ön hesaplanmış `StudentPOSnapshot` | `POSTGRES_*` | SQLite |
-| Redis | Sık okunan rapor/ortalama sorgularının cache'i | `REDIS_URL` | Süreç içi bellek |
-| SMTP | E-posta bildirimleri | `EMAIL_HOST` … | Konsola yazar |
-| Dosya depolama | Toplu not Excel/CSV dosyaları, syllabus PDF'leri | `MEDIA_ROOT` | `./media` |
+| Django (gunicorn, WhiteNoise) | Yetki kontrolü, not girişi, PO hesabı, sayfalar | `config/settings.py` | |
+| PostgreSQL primary | Bütün yazmalar; notlar, PO snapshot'ları, ders × PO özeti | `POSTGRES_*` ya da `DATABASE_URL` | SQLite |
+| PostgreSQL replika | Panellerin okunduğu kopya; primary kapalıyken panelleri açık tutar | `POSTGRES_REPLICA_*` | Her şey primary'den okunur |
+| Redis | Bölüm ortalamaları, en çok 60 saniye | `REDIS_URL` | Süreç içi bellek |
+| Gece yedeği | 03:00'te replikadan `pg_dump`, son 7 gün | `docker-compose.yml` | Yedek alınmaz |
+| GitHub Actions, Render | Test ve canlı yayın | `.github/workflows/`, `render.yaml` | |
+
+Ayrıntılar: [replikasyon](../replication.md), [yedek](../backup.md), [canlı yayın](../deploy.md).

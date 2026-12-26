@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 330" font-family="Helvetica, Arial, sans-serif" font-size="20">
+<rect width="1000" height="330" fill="#fff"/>
+<g stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round">
+<path d="M190 50H960" stroke="#5a2f92"/><path d="M620 200L680 125H770L820 50" stroke="#7a4a00"/>
+<path d="M190 200H960" stroke="#1d3f7a"/><path d="M250 200L300 280H400L450 200M480 200L530 280H570L610 200" stroke="#1d5a2b"/>
+</g>
+<g fill="#fff" stroke-width="4"><g stroke="#5a2f92"><circle cx="230" cy="50" r="9"/><circle cx="820" cy="50" r="9"/></g><circle cx="725" cy="125" r="9" stroke="#7a4a00"/>
+<g stroke="#1d3f7a"><circle cx="250" cy="200" r="9"/><circle cx="450" cy="200" r="9"/><circle cx="610" cy="200" r="9"/></g>
+<g stroke="#1d5a2b"><circle cx="325" cy="280" r="9"/><circle cx="375" cy="280" r="9"/><circle cx="550" cy="280" r="9"/></g></g>
+<g font-weight="bold"><text x="10" y="57" fill="#5a2f92">main</text><text x="10" y="132" fill="#7a4a00">release/v1.0</text><text x="10" y="207" fill="#1d3f7a">develop</text><text x="10" y="287" fill="#1d5a2b">feature/name</text></g>
+<g fill="#222"><text x="838" y="34">deploy, tag v1.0</text><text x="790" y="132">only fixes</text><text x="630" y="287">pull request with passing CI</text></g>
+</svg>

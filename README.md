@@ -70,6 +70,8 @@ Her gece 03:00'te `backups/` klasörüne yedek alınır, son 7 gün saklanır. G
 
 ### Canlı yayın
 
+Site: https://waffle-feyd.onrender.com (ücretsiz planda 15 dakika kullanılmazsa uyur, ilk açılış bir dakika sürebilir)
+
 `main` dalı testlerden geçince Render'da kendiliğinden yayına alınır (`.github/workflows/cd.yml`, `render.yaml`). Kurulum: [docs/deploy.md](docs/deploy.md).
 
 ### Ortam değişkenleri
@@ -155,11 +157,13 @@ GitHub Actions aynı testleri her push ve PR'da SQLite ve PostgreSQL üzerinde �
 
 `main` (demo edilebilir) ← `develop` ← `feature/<kısa-ad>`. Conventional commits (`feat:`, `fix:`, `docs:`, `test:`, `chore:`).
 
-## Ekip — Waffle 5.1
+## Ekip — Waffle 5.1 fast (high)
 
-| Üye | Kod | Diyagram |
+| Üye | Sorumlu olduğu iş | Diyagram |
 |---|---|---|
-| EmreSndkc | Django iskeleti + ayarlar | Sistem mimarisi |
-| brkznqr | Model düzeltmeleri + migration'lar | ER diyagramı |
-| eminozkanca | Hesaplama servisi + otomatik yeniden hesaplama + testler | Class diyagramı |
-| Berkegn | Seed verisi + Django admin paneli | Kullanıcı/rol akış şeması |
+| EmreSndkc | İlk veri modeli, proje kurulumu, CI, canlı yayın | Sistem mimarisi |
+| brkznqr | Model düzeltmeleri, kısıtlar ve index'ler, gece yedeği | Veri modeli |
+| eminozkanca | Hesaplama servisi, not girişi, önizlemeli CSV yükleme | Sınıf diyagramı |
+| Berkegn | Roller ve paneller, LO→PO matrisi, bölüm analizi, replikasyon | Rol akışı |
+
+Final raporları: [CSE 311](docs/report/CSE311_Final_Report.pdf), [CSE 321](docs/report/CSE321_Final_Report.pdf). Yeniden üretmek için: `python docs/report/build_report.py`.

@@ -8,13 +8,13 @@ LANES = [
      ["All records (Django admin)"]),
     ("Department Head", "DEPT_HEAD", "#7a4a00", "#fff5e6",
      ["11 Program Outcomes (PO)", "Courses and term", "Instructor assignment", "Student enrollment"],
-     ["LOs and mappings of all courses", "PO scores of all students", "Department average per PO"]),
+     ["LOs and mappings of all courses", "PO scores of all students", "Course × PO heat map", "Students below the threshold"]),
     ("Instructor", "INSTRUCTOR", "#1d5a2b", "#f0f9f1",
      ["Course LOs", "Assessments (Midterm…)", "Assessment → LO percentages", "LO → PO weights (1–5)", "Student grades"],
-     ["Courses and student lists", "Entered grades", "Students' PO scores"]),
+     ["Own courses only", "Entered grades", "Students' PO scores"]),
     ("Student", "STUDENT", "#1d3f7a", "#eef4ff",
      ["— (enters no data)"],
-     ["Own grades", "Own 11-PO profile", "PO without data: “no data”", "(student dashboard: next sprint)"]),
+     ["Own grades", "Own 11-PO profile", "PO without data: “no data”", "Courses behind each PO score"]),
 ]
 W = X0 * 2 + 4 * LW + 3 * GAP
 o = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} 900" font-family="Helvetica, Arial, sans-serif">',
