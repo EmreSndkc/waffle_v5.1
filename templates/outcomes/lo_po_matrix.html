@@ -21,16 +21,6 @@
     </table></div>
     <div class="form-foot"><button type="submit" class="btn">Matrisi kaydet</button><span class="muted small" data-unsaved-count role="status">Tüm değişiklikler kayıtlı</span></div>
   </form>
-{% else %}<p class="empty">Bu derse henüz kazanım (LO) eklenmemiş. <a href="{% url 'admin:outcomes_learningoutcome_add' %}">Yönetim panelinden ekleyin</a>.</p>{% endif %}
+{% else %}<p class="empty">Bu derse henüz kazanım (LO) eklenmemiş. <a href="{% url 'course_plan' course.pk %}">Ders planından ekleyin</a>.</p>{% endif %}
 </section>
-{% if rows and assessment_rows %}
-<section class="block">
-  <h2>Değerlendirmelerin kazanımlara ağırlığı</h2>
-  <p class="muted">Yönetim panelinden düzenlenir.</p>
-  <div class="scroll"><table class="matrix">
-    <thead><tr><th>Değerlendirme</th>{% for lo in outcomes %}<th>{{ lo.code }}</th>{% endfor %}</tr></thead>
-    <tbody>{% for row in assessment_rows %}<tr><td>{{ row.assessment.name }}</td>{% for w in row.weights %}<td>{{ w|default_if_none:"" }}</td>{% endfor %}</tr>{% endfor %}</tbody>
-  </table></div>
-</section>
-{% endif %}
 {% endblock %}

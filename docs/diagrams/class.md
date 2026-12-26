@@ -14,6 +14,9 @@ Kaynak: `class.svg` (`python docs/diagrams/_gen_class.py` ile üretilir), `class
 | `StudentPOSnapshot` | `outcomes/models.py` | Ön hesaplanmış PO profili; yalnızca servis yazar |
 | `POCalculatorService` | `outcomes/services.py` | Not → LO → PO hesabı, snapshot yazımı, etkilenen öğrencilerin bulunması |
 | `signals` | `outcomes/signals.py` | Not/eşleme/ağırlık değişince servisi çağıran tetikleyiciler |
+| `grading`, `csv_import` | `outcomes/grading.py`, `outcomes/csv_import.py` | Not tablosu ve CSV: doğrulama, önizleme, tek transaction'da yazma |
+| `PrimaryReplicaRouter` | `outcomes/replication.py` | Panelleri replikadan, yazmaları primary'den yürütme |
+| `CoursePOSummary` | `outcomes/models.py` | Ders × PO ortalamaları (materialized view) |
 
 ## Hesaplama örneği (hocanın örneği, birim testi)
 

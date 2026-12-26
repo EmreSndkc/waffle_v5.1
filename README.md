@@ -88,10 +88,10 @@ Her gece 03:00'te `backups/` klasörüne yedek alınır, son 7 gün saklanır. G
 ## Demo verisi
 
 ```bash
-python manage.py seed_demo
+python manage.py seed_demo --students 60
 ```
 
-11 PO, üç ders (CSE 311, CSE 321, MAT 241), LO'lar, değerlendirmeler, eşlemeler ve her rol için demo kullanıcı yükler. Komut tekrar çalıştırılabilir; kopya kayıt üretmez.
+Bölümün 11 PO'sunu (resmî metinleriyle), 9 dersi, 60 rastgele öğrenciyi ve her rol için demo kullanıcı yükler. Ders kodları ve adları gerçektir; kazanımlar, ağırlıklar ve notlar örnektir. CSE 220'nin planı bilerek boştur, syllabus yüklemeyi denemek içindir. `--students` yazılmazsa yalnızca üç ders ve altı öğrenci yüklenir. Komut tekrar çalıştırılabilir; kopya kayıt üretmez.
 
 | Rol | Kullanıcı adı | Admin paneline girer mi |
 |---|---|---|
@@ -107,7 +107,7 @@ Parola: `outcomes/management/commands/seed_demo.py` içindeki `DEMO_PASSWORD` (y
 ### Ölçek verisi ve bakım komutları
 
 ```bash
-python manage.py seed_large --students 500   # 5 ders ve 500 öğrenci ekler (seed_demo'dan sonra)
+python manage.py seed_large --students 500   # 6 ders ve 500 öğrenci ekler (seed_demo'dan sonra)
 python manage.py table_sizes                 # tablo başına satır, sütun, veri ve index boyutu (PostgreSQL)
 python manage.py refresh_summaries           # ders × PO özetini elle yeniler
 python manage.py refresh_summaries --rebuild # tüm PO puanlarını notlardan sıfırdan kurar
@@ -124,6 +124,14 @@ CSV sütunları: `username, assessment, score`. Sayfadaki şablon, dersin öğre
 CSV yükleme iki adımdır: önizlemede eski ve yeni notlar yan yana görünür, hoca onaylayınca yazılır. Önizleme ile onay arasında aynı notlardan biri değişmişse hiçbir şey yazılmaz ve hoca uyarılır.
 
 Kayıt tek transaction'dır: önce bütün girdiler doğrulanır, tek bir hata varsa hiçbir not yazılmaz ve hatalar satır numarasıyla listelenir. PO puanları etkilenen her öğrenci için bir kez yeniden hesaplanır.
+
+## Ders planı ve syllabus
+
+**Derslerim → Ders planı** sayfasında kazanımlar (LO), değerlendirmeler ve hangi sınavın hangi kazanımı yüzde kaç etkilediği girilir.
+
+Elle yazmak yerine syllabus yüklenebilir: dersin [Bilgi Paketi](https://obs.acibadem.edu.tr/oibs/bologna/) sayfası tarayıcıdan PDF olarak kaydedilir ve seçilir. Sistem kazanımları, sınav yüzdelerini ve 1–5 PO katkı tablosunu okuyup sayfayı doldurur. Hoca kontrol edip kaydedene kadar veritabanına hiçbir şey yazılmaz. Türkçe ve İngilizce sayfalar okunur; taranmış (yazısı seçilemeyen) PDF okunmaz.
+
+Plan tek transaction'da yazılır ve etkilenen her öğrencinin PO puanı bir kez yeniden hesaplanır. Notu girilmiş bir değerlendirme silinemez.
 
 ## LO→PO matrisi
 
