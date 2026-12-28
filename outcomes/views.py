@@ -11,7 +11,8 @@ from .models import ProgramOutcome, StudentPOSnapshot, User
 from .permissions import HOME_BY_ROLE, courses_visible_to, role_required
 from .replication import read_from_replica
 from .reports import (
-    PASS_THRESHOLD, RISK_LIMIT, course_po_cells, po_overview, strip_cells, student_report, students_at_risk,
+    PASS_THRESHOLD, RISK_LIMIT, course_po_cells, po_overview, strip_cells, student_assessments,
+    student_course_detail, student_report, students_at_risk,
 )
 
 
@@ -38,6 +39,31 @@ def home(request):
 @role_required(User.Role.STUDENT)
 def student_dashboard(request):
     return render(request, 'outcomes/student_dashboard.html', student_report(request.user))
+
+
+@read_from_replica
+@role_required(User.Role.STUDENT)
+def student_courses(request):
+    courses = list(courses_visible_to(request.user).select_related('instructor').order_by('code'))
+    assessments = student_assessments(request.user, courses)
+    return render(request, 'outcomes/student_courses.html', {
+        'courses': [(course, assessments[course.pk]) for course in courses],
+    })
+
+
+@read_from_replica
+@role_required(User.Role.STUDENT)
+def student_course(request, course_id):
+    """Kayıtlı olmadığı ders öğrenci için yoktur (404)."""
+    course = get_object_or_404(courses_visible_to(request.user).select_related('instructor'), pk=course_id)
+    return render(request, 'outcomes/student_course.html', student_course_detail(request.user, course))
+
+
+@read_from_replica
+@role_required(User.Role.STUDENT)
+def student_info(request):
+    enrollments = request.user.enrollments.select_related('course__instructor').order_by('course__code')
+    return render(request, 'outcomes/student_info.html', {'enrollments': enrollments})
 
 
 @read_from_replica

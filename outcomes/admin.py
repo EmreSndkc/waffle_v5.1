@@ -15,9 +15,10 @@ from .models import (
 )
 from .permissions import courses_visible_to, is_scoped_instructor
 
-admin.site.site_header = 'Waffle 5.1 — PO Yönetim Sistemi'
-admin.site.site_title = 'Waffle 5.1'
+admin.site.site_header = 'Waffle'
+admin.site.site_title = 'Waffle'
 admin.site.index_title = 'Yönetim'
+admin.site.enable_nav_sidebar = False  # ana sayfa zaten gruplu; yan menü aynı listeyi tekrarlıyordu
 
 
 # ------------------------------------------------------------------------------

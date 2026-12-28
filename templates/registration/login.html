@@ -2,30 +2,23 @@
 {% block title %}Giriş yap{% endblock %}
 {% block page %}
 <main class="login-page">
-  <section class="login-story">
-    <span class="brand">Waffle</span>
-    <h1>Notlardan<br>program<br>çıktılarına</h1>
-    <figure>
-      <svg viewBox="0 0 560 176" role="img" aria-label="Örnek hesap: vize 90 ve proje 80; birinci kazanım 86,0, ikinci kazanım 82,9; PO1 85,0 ve PO2 82,9." data-flow>
-        <path d="M116 52H214" stroke-width="9" data-from="v" data-to="l1"/>
-        <path d="M116 52C165 52 165 128 214 128" stroke-width="5" data-from="v" data-to="l2"/>
-        <path d="M116 128C165 128 165 52 214 52" stroke-width="6" data-from="p" data-to="l1"/>
-        <path d="M116 128H214" stroke-width="13" data-from="p" data-to="l2"/>
-        <path d="M330 52H424" stroke-width="13" data-from="l1" data-to="o1"/>
-        <path d="M330 128C377 128 377 52 424 52" stroke-width="7" data-from="l2" data-to="o1"/>
-        <path d="M330 128H424" stroke-width="13" data-from="l2" data-to="o2"/>
-        <g class="node" data-node="v"><rect class="hit" x="10" y="22" width="106" height="60"/><text class="cap" x="16" y="58">Vize</text><text class="val" x="102" y="59" text-anchor="end">90</text><rect class="tick" x="110" y="34" width="6" height="36"/></g>
-        <g class="node" data-node="p"><rect class="hit" x="10" y="98" width="106" height="60"/><text class="cap" x="16" y="134">Proje</text><text class="val" x="102" y="135" text-anchor="end">80</text><rect class="tick" x="110" y="110" width="6" height="36"/></g>
-        <g class="node" data-node="l1"><rect class="hit" x="214" y="22" width="116" height="60"/><text class="cap" x="232" y="58">LO1</text><text class="val" x="316" y="59" text-anchor="end">86,0</text><rect class="tick" x="214" y="34" width="6" height="36"/><rect class="tick" x="324" y="34" width="6" height="36"/></g>
-        <g class="node" data-node="l2"><rect class="hit" x="214" y="98" width="116" height="60"/><text class="cap" x="232" y="134">LO2</text><text class="val" x="316" y="135" text-anchor="end">82,9</text><rect class="tick" x="214" y="110" width="6" height="36"/><rect class="tick" x="324" y="110" width="6" height="36"/></g>
-        <g class="node" data-node="o1"><rect class="hit" x="424" y="22" width="130" height="60"/><text class="cap" x="436" y="58">PO1</text><text class="val" x="546" y="59" text-anchor="end">85,0</text></g>
-        <g class="node" data-node="o2"><rect class="hit" x="424" y="98" width="130" height="60"/><text class="cap" x="436" y="134">PO2</text><text class="val" x="546" y="135" text-anchor="end">82,9</text></g>
-      </svg>
-      <figcaption>Her çizgi bir ağırlık: kalınlaştıkça o notun payı büyür.</figcaption>
-    </figure>
-  </section>
+  <ul class="login-waffle" aria-label="Bölümün 11 program çıktısı">
+    <li class="brand" aria-hidden="true">Waffle</li>
+    <li style="--v:66;--i:1"><strong>PO1</strong><span>Matematik ve fen</span></li>
+    <li style="--v:64;--i:2"><strong>PO2</strong><span>Problem çözme</span></li>
+    <li style="--v:85;--i:3"><strong>PO3</strong><span>Tasarım</span></li>
+    <li style="--v:80;--i:4"><strong>PO4</strong><span>Modern araçlar</span></li>
+    <li style="--v:69;--i:5"><strong>PO5</strong><span>Deney ve veri</span></li>
+    <li style="--v:77;--i:6"><strong>PO6</strong><span>Takım çalışması</span></li>
+    <li style="--v:70;--i:7"><strong>PO7</strong><span>İletişim</span></li>
+    <li style="--v:84;--i:8"><strong>PO8</strong><span>Yaşam boyu öğrenme</span></li>
+    <li style="--v:83;--i:9"><strong>PO9</strong><span>Etik</span></li>
+    <li style="--v:84;--i:10"><strong>PO10</strong><span>Proje yönetimi</span></li>
+    <li style="--v:83;--i:11"><strong>PO11</strong><span>Toplumsal etki</span></li>
+  </ul>
   <section class="login-form">
-    <h2>Giriş yap</h2>
+    <h1>Notlardan program çıktılarına</h1>
+    <p>Hoca notu bir kez girer. Her öğrencinin 11 program çıktısında nerede olduğu görünür.</p>
     {% if form.errors %}<div class="alert alert-error" role="alert">Kullanıcı adı veya parola hatalı. Kontrol edip yeniden deneyin.</div>{% endif %}
     <form method="post">
       {% csrf_token %}

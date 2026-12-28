@@ -8,6 +8,7 @@ from django.test import TestCase
 from django.urls import reverse
 
 from .models import Course, StudentGrade, User
+from .reports import MIN_CLASS_SIZE, student_assessments
 
 PASSWORD = 'test-pass-2026'
 
@@ -112,6 +113,43 @@ class DashboardContentTests(SeededTestCase):
         course = Course.objects.create(code='CSE 999', title='Yeni', instructor=User.objects.get(username='hoca.yazilim'))
         self.login('hoca.yazilim')
         self.assertContains(self.client.get(reverse('instructor_dashboard')), reverse('syllabus_import', args=[course.pk]))
+
+    def test_student_course_pages_show_only_own_courses(self):
+        self.login('can')
+        student = User.objects.get(username='can')
+        own = student.enrolled_courses.first()
+        other = Course.objects.create(code='CSE 998', title='Başka ders')
+        page = self.client.get(reverse('student_courses'))
+        self.assertContains(page, own.code)
+        self.assertNotContains(page, other.code)
+        self.assertEqual(self.client.get(reverse('student_course', args=[own.pk])).status_code, 200)
+        self.assertEqual(self.client.get(reverse('student_course', args=[other.pk])).status_code, 404)
+        self.assertContains(self.client.get(reverse('student_info')), student.student_number)
+
+    def test_student_course_pages_are_closed_to_other_roles(self):
+        course = Course.objects.first()
+        for username in ('hoca.yazilim', 'baskan'):
+            self.login(username)
+            for url in (reverse('student_courses'), reverse('student_info'), reverse('student_course', args=[course.pk])):
+                self.assertEqual(self.client.get(url).status_code, 403, (username, url))
+
+    def test_class_average_is_hidden_in_a_small_class(self):
+        course = Course.objects.create(code='CSE 997', title='Küçük sınıf')
+        exam = course.assessments.create(name='Midterm')
+        student = User.objects.get(username='can')
+        for number in range(MIN_CLASS_SIZE):
+            classmate = User.objects.create_user(f'sinif{number}', role=User.Role.STUDENT) if number else student
+            course.enrollments.create(student=classmate)
+            exam.grades.create(student=classmate, score=80)
+            average = student_assessments(student, [course])[course.pk][0].class_average
+            self.assertEqual(average, 80 if number + 1 == MIN_CLASS_SIZE else None)
+
+    def test_admin_home_groups_the_records_each_role_may_see(self):
+        for username, sees_people in (('admin', True), ('hoca.yazilim', False)):
+            self.login(username)
+            page = self.client.get(reverse('admin:index'))
+            self.assertContains(page, 'Hesabın ayrıntıları')
+            self.assertEqual('Yeni dönem nasıl açılır?' in page.content.decode(), sees_people, username)
 
     def test_student_without_grades_sees_an_empty_profile(self):
         User.objects.create_user('yeni', password=PASSWORD, role=User.Role.STUDENT)
