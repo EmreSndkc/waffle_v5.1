@@ -3,7 +3,7 @@
 {% block content %}
 {% include "outcomes/_course_head.html" with tab='plan' %}
 {% if plan.errors %}<div class="alert alert-error" role="alert">Plan kaydedilmedi. Düzeltilecekler:<ul>{% for error in plan.errors %}<li>{{ error }}</li>{% endfor %}</ul></div>{% endif %}
-{% if warning %}<div class="alert alert-error" role="alert">{{ warning }}</div>{% endif %}
+{% for warning in warnings %}<div class="alert alert-error" role="alert">{{ warning }}</div>{% endfor %}
 {% if source %}
 <div class="alert" role="status">{{ source }} okundu, henüz hiçbir şey kaydedilmedi. Aşağıyı kontrol edin, gerekirse düzeltin ve kaydedin. Syllabus hangi sınavın hangi kazanımı ölçtüğünü yazmadığı için yüzdeler bütün kazanımlara aynı uygulandı.</div>
 {% else %}
