@@ -231,13 +231,13 @@ def lo_po_matrix(request, course_id):
     })
 
 
-def render_plan(request, course, plan, source=None, warning=None, status=200):
+def render_plan(request, course, plan, source=None, warnings=(), status=200):
     program_outcomes = list(ProgramOutcome.objects.all())
     return render(request, 'outcomes/course_plan.html', {
         'course': course,
         'plan': plan,
         'source': source,
-        'warning': warning,
+        'warnings': warnings,
         'columns': plan.outcomes,
         'assessment_rows': [
             (row, [(i, lo, row.shares.get(i, '')) for i, lo in enumerate(plan.outcomes)]) for row in plan.assessments
@@ -290,7 +290,14 @@ def syllabus_import(request, course_id):
         messages.error(request, f'{uploaded.name} okunamadı. {exc}')
         return redirect('course_plan', course_id=course.pk)
 
-    warning = None
+    warnings = []
     if not syllabus.mentions(course.code):
-        warning = f'Dosyada {course.code} kodu geçmiyor. Doğru dersin syllabus\'ını yüklediğinizden emin olun.'
-    return render_plan(request, course, plan_from_syllabus(course, syllabus), source=uploaded.name, warning=warning)
+        warnings.append(f'Dosyada {course.code} kodu geçmiyor. Doğru dersin syllabus\'ını yüklediğinizden emin olun.')
+    # Okunamayan bölüm sessizce boş kalmasın: hoca eksik planı fark etmeden kaydedebilir
+    if not syllabus.outcomes:
+        warnings.append('Ders kazanımları okunamadı. Aşağıdan elle ekleyin.')
+    if not syllabus.assessments:
+        warnings.append('Değerlendirmeler okunamadı. Aşağıdan elle ekleyin.')
+    if not syllabus.po_weights:
+        warnings.append('Program çıktılarına katkı tablosu okunamadı. Planı kaydettikten sonra LO→PO matrisi sayfasından elle girin.')
+    return render_plan(request, course, plan_from_syllabus(course, syllabus), source=uploaded.name, warnings=warnings)

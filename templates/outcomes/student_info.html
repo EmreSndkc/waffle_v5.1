@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% load waffle %}
+{% block title %}Bilgilerim{% endblock %}
+{% block content %}
+<div class="page-head"><h1>Bilgilerim</h1></div>
+<div class="cols even">
+  <section>
+    <div class="section-head"><h2>Kimlik</h2></div>
+    <dl class="facts">
+      <div><dt>Ad soyad</dt><dd>{{ user.get_full_name|default:"belirtilmemiş" }}</dd></div>
+      <div><dt>Öğrenci numarası</dt><dd>{{ user.student_number|default:"belirtilmemiş" }}</dd></div>
+      <div><dt>Kullanıcı adı</dt><dd>{{ user.username }}</dd></div>
+      <div><dt>E-posta</dt><dd>{{ user.email|default:"belirtilmemiş" }}</dd></div>
+    </dl>
+    <p class="muted small">Yanlış bir bilgi varsa bölüm başkanlığına bildirin. Bu sayfadan değiştirilemez.</p>
+  </section>
+  <section>
+    <div class="section-head"><h2>Notlarımı kim görür?</h2></div>
+    <dl class="facts">
+      <div><dt>Dersin hocası</dt><dd>Yalnızca kendi dersinin notlarını</dd></div>
+      <div><dt>Bölüm başkanı</dt><dd>PO profilinizi ve notlarınızı</dd></div>
+      <div><dt>Sistem yöneticisi</dt><dd>Bütün kayıtları</dd></div>
+      <div><dt>Diğer öğrenciler</dt><dd>Hiçbirini</dd></div>
+    </dl>
+  </section>
+</div>
+<section>
+  <div class="section-head"><h2>Ders kayıtlarım</h2></div>
+  <div class="scroll"><table>
+    <thead><tr><th>Ders</th><th>Öğretim üyesi</th><th>Dönem</th><th class="num">Kayıt tarihi</th></tr></thead>
+    <tbody>{% for e in enrollments %}<tr><td><a href="{% url 'student_course' e.course_id %}"><strong>{{ e.course.code }}</strong></a> {{ e.course.title }}</td><td>{{ e.course.instructor.get_full_name|default:"atanmadı" }}</td><td>{{ e.course.term }}</td><td class="num">{{ e.enrolled_at|date:"j F Y" }}</td></tr>
+    {% empty %}<tr><td colspan="4" class="empty">Kayıtlı ders yok.</td></tr>{% endfor %}</tbody>
+  </table></div>
+</section>
+{% endblock %}

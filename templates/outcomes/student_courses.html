@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% load waffle %}
+{% block title %}Derslerim{% endblock %}
+{% block content %}
+<div class="page-head"><h1>Derslerim</h1></div>
+{% for course, assessments in courses %}
+<article class="course mine {{ course|course_color }}">
+  <a class="course-code" href="{% url 'student_course' course.pk %}">{{ course.code }}</a>
+  <div class="course-main">
+    <h2>{{ course.title }}</h2>
+    <p class="muted">{{ course.term }}{% if course.instructor %}, {{ course.instructor.get_full_name }}{% endif %}</p>
+    <div class="course-actions"><a class="btn quiet" href="{% url 'student_course' course.pk %}">Ders ayrıntısı</a></div>
+  </div>
+  {% if assessments %}
+  <div class="scroll"><table>
+    <thead><tr><th>Değerlendirme</th><th class="num">Notum</th><th class="num">Sınıf ortalaması</th></tr></thead>
+    <tbody>{% for a in assessments %}<tr><td>{{ a.name }}</td><td class="num">{% if a.grade %}<strong>{{ a.grade.score|grade }}</strong> <span class="muted">/ {{ a.max_score|grade }}</span>{% else %}<span class="muted">henüz girilmedi</span>{% endif %}</td><td class="num">{% if a.class_average is None %}<span class="muted">yok</span>{% else %}{{ a.class_average|floatformat:1 }}{% endif %}</td></tr>{% endfor %}</tbody>
+  </table></div>
+  {% else %}<p class="empty">Hoca bu dersin planını henüz girmedi. Girince sınavlar ve kazanımlar burada görünür.</p>{% endif %}
+</article>
+{% empty %}
+<p class="empty">Kayıtlı dersiniz yok. Ders kaydını bölüm başkanlığı yapar.</p>
+{% endfor %}
+{% endblock %}

@@ -1,4 +1,5 @@
 from django import template
+from django.contrib import admin
 
 from outcomes.grading import format_score
 from outcomes.reports import PASS_THRESHOLD
@@ -34,3 +35,32 @@ def po_strip(cells):
     """cells: [(PO kodu, puan ya da None), ...]"""
     return {'cells': cells}
 
+
+
+# Yönetim ana sayfası: (başlık, açıklama, {model: ne işe yarar}). Listede olmayan model son gruba düşer.
+ADMIN_GROUPS = [
+    ('Kişiler', 'Kim giriş yapabilir ve hangi sayfayı görür?', {
+        'User': 'Öğrenci, hoca ve bölüm başkanı hesapları. Rol, açılan sayfayı belirler.',
+        'Enrollment': 'Hangi öğrenci hangi dersi alıyor. Kayıtlı olmayan öğrenciye not girilemez.',
+    }),
+    ('Dersler ve çıktılar', 'Bölümün değişmeyen çatısı.', {
+        'Course': 'Dersin kodu, dönemi ve hocası. Hoca yalnızca kendisine atanan dersi görür.',
+        'ProgramOutcome': 'Bölümün 11 program çıktısı. Bütün puanlar bunlarda toplanır.',
+    }),
+]
+ADMIN_REST = ('Hesabın ayrıntıları', 'Hocalar bunları kendi sayfalarından girer. Burası yalnızca kontrol ve düzeltme içindir.')
+
+
+@register.simple_tag(takes_context=True)
+def admin_groups(context, app_list):
+    """Django'nun app_list'ini (yalnızca yetkili olunan modeller) anlamlı gruplara ayırır, kayıt sayısını ekler."""
+    models = {model['object_name']: model for app in app_list for model in app['models']}
+    for model in models.values():
+        model_admin = admin.site.get_model_admin(model['model'])
+        model['count'] = model_admin.get_queryset(context['request']).count()
+    groups = []
+    for title, text, notes in ADMIN_GROUPS:
+        found = [{**models.pop(name), 'note': note} for name, note in notes.items() if name in models]
+        if found:
+            groups.append({'title': title, 'text': text, 'models': found})
+    return {'main': groups, 'rest': {'title': ADMIN_REST[0], 'text': ADMIN_REST[1], 'models': list(models.values())}}

@@ -1,0 +1,12 @@
+{% extends "admin/base.html" %}
+{% load static %}
+{% block title %}{{ title }} | Waffle{% endblock %}
+{# Site açık renk; Django'nun koyu tema seçeneği kapalı #}
+{% block dark-mode-vars %}{% endblock %}
+{% block extrastyle %}<link rel="icon" href="{% static 'outcomes/icon.svg' %}" type="image/svg+xml"><link rel="stylesheet" href="{% static 'outcomes/admin.css' %}">{% endblock %}
+{% block branding %}<div id="site-name"><a href="{% url 'admin:index' %}">Waffle</a></div>{% endblock %}
+{% block welcome-msg %}<strong>{{ user.get_full_name|default:user.username }}</strong> <span class="role">{{ user.get_role_display }}</span>{% endblock %}
+{% block userlinks %}
+  {% if user.role == 'DEPT_HEAD' or user.role == 'INSTRUCTOR' %}<a href="{% url 'home' %}">Siteye dön</a>{% endif %}
+  <form id="logout-form" method="post" action="{% url 'logout' %}">{% csrf_token %}<button type="submit">Çıkış yap</button></form>
+{% endblock %}

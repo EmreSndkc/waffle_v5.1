@@ -1,0 +1,88 @@
+/* Django yönetim panelinin Waffle görünümü. Yalnızca renk, yazı ve ana sayfa; formların davranışı Django'nundur. */
+@font-face { font-family: Familjen; src: url(fonts/familjen-grotesk-latin-ext-wght-normal.woff2) format("woff2"); font-weight: 400 700; font-display: swap; unicode-range: U+0100-0130, U+0132-0151, U+0154-02AF, U+1E00-1EFF, U+20A0-20CF; }
+@font-face { font-family: Familjen; src: url(fonts/familjen-grotesk-latin-wght-normal.woff2) format("woff2"); font-weight: 400 700; font-display: swap; unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+2000-206F; }
+@font-face { font-family: Atkinson; src: url(fonts/atkinson-hyperlegible-next-latin-ext-wght-normal.woff2) format("woff2"); font-weight: 200 800; font-display: swap; unicode-range: U+0100-0130, U+0132-0151, U+0154-02AF, U+1E00-1EFF, U+20A0-20CF; }
+@font-face { font-family: Atkinson; src: url(fonts/atkinson-hyperlegible-next-latin-wght-normal.woff2) format("woff2"); font-weight: 200 800; font-display: swap; unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+2000-206F, U+2212; }
+
+:root {
+  color-scheme: light;
+  --primary: #201a2b; --secondary: #201a2b; --accent: #f7c52d; --primary-fg: #fff;
+  --body-fg: #201a2b; --body-bg: #fff; --body-quiet-color: #5d566b; --body-loud-color: #201a2b; --body-medium-color: #433c52;
+  --header-color: #201a2b; --header-branding-color: #fff; --header-bg: #f7c52d; --header-link-color: #201a2b;
+  --breadcrumbs-fg: #5d566b; --breadcrumbs-link-fg: #201a2b; --breadcrumbs-bg: #fff;
+  --link-fg: #201a2b; --link-hover-color: #201a2b; --link-selected-fg: #201a2b;
+  --hairline-color: #ddd8e4; --border-color: #8b8399; --darkened-bg: #f8f6fa; --selected-bg: #fdeeb8; --selected-row: #fdeeb8;
+  --button-fg: #fff; --button-bg: #201a2b; --button-hover-bg: #433c52; --default-button-bg: #201a2b; --default-button-hover-bg: #433c52;
+  --close-button-bg: #5d566b; --close-button-hover-bg: #433c52; --delete-button-bg: #c2142f; --delete-button-hover-bg: #8d0d20;
+  --object-tools-fg: #fff; --object-tools-bg: #201a2b; --object-tools-hover-bg: #433c52;
+  --error-fg: #c2142f; --message-success-bg: #e4f4e9; --message-warning-bg: #fdeeb8; --message-error-bg: #fde8ea;
+  --font-family-primary: Atkinson, system-ui, sans-serif;
+  --head: Familjen, "Arial Narrow", sans-serif;
+}
+body { font-size: 16px; }
+a:link, a:visited { text-underline-offset: 3px; }
+:focus-visible { outline: 3px solid #2f49c4; outline-offset: 2px; }
+#content h1, #content h2, #content h3 { font-family: var(--head); font-weight: 700; }
+#content h1 { font-size: 38px; letter-spacing: -.02em; margin: 0 0 24px; }
+#content h1::first-letter { text-transform: uppercase; }
+
+/* Üst şerit, sitedekiyle aynı */
+#header { padding: 0 24px; min-height: 64px; align-items: stretch; background: #f7c52d; background-image: linear-gradient(90deg, #e3ac12 3px, transparent 3px), linear-gradient(#e3ac12 3px, transparent 3px); background-position: 0 -3px; background-size: 32px 32px; }
+#branding { display: flex; }
+#site-name { margin: 0; display: flex; }
+#site-name a:link, #site-name a:visited { display: flex; align-items: center; padding: 0 20px; background: #201a2b; color: #fff; font: 700 23px var(--head); }
+#user-tools { display: flex; align-items: center; gap: 18px; margin: 0 0 0 auto; padding: 0 20px; background: #fff; font-size: 15px; font-weight: 400; letter-spacing: 0; text-transform: none; }
+#user-tools .role { color: #5d566b; }
+#user-tools a, #logout-form button { border: 0; font-size: 15px; letter-spacing: 0; text-transform: none; text-decoration: underline; text-underline-offset: 3px; color: #201a2b; }
+div.breadcrumbs { padding: 14px 24px; border-bottom: 1px solid var(--hairline-color); }
+#content { padding: 32px 24px 64px; }
+
+/* Listeler ve formlar */
+.module h2, .module caption, .inline-group h2, fieldset.module h2 { background: #201a2b; color: #fff; text-transform: none; letter-spacing: 0; font-size: 16px; }
+.dashboard .module table th, table thead th { text-transform: none; letter-spacing: 0; }
+thead th, #changelist table thead th { font-size: 14px; }
+#changelist-filter h2 { font-size: 18px; text-transform: none; letter-spacing: 0; background: #fdeeb8; color: #201a2b; }
+.button, input[type=submit], input[type=button], .submit-row input, a.button, .submit-row a.closelink, .submit-row a.deletelink, .object-tools a:link, .object-tools a:visited, input, select, textarea { border-radius: 0; }
+.object-tools a:link, .object-tools a:visited { padding: 8px 16px; background-image: none; font-size: 15px; letter-spacing: 0; text-transform: none; }
+
+@media screen and (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } }
+
+/* Ana sayfa */
+.waffle-home #content { max-width: 1240px; margin: 0 auto; padding-top: 44px; }
+.waffle-home #content h1 { font-size: clamp(38px, 5vw, 64px); line-height: 1; margin-bottom: 32px; }
+.waffle-home #content h2 { margin: 0; font-size: 24px; }
+.waffle-home #content p { margin: 0; font-size: 16px; line-height: 1.45; }
+.steps { padding: 26px 30px 30px; margin-bottom: 44px; border: 6px solid #f7c52d; background: #fdeeb8; }
+.steps ol { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 22px 40px; margin: 18px 0 0; padding: 0; list-style: none; counter-reset: step; }
+.steps li { list-style: none; counter-increment: step; padding-left: 52px; position: relative; font-size: 16px; }
+.steps li::before { content: counter(step); position: absolute; left: 0; top: 0; font: 700 42px/1 var(--head); }
+.steps a { font: 700 21px var(--head); text-decoration: underline; }
+.group { margin-bottom: 44px; border-top: 3px solid #201a2b; padding-top: 14px; }
+.group-head, .group summary { display: flex; flex-wrap: wrap; gap: 4px 18px; align-items: baseline; }
+.group-head { margin-bottom: 18px; }
+.group-head p, .group summary p, .card p:not(.count) { color: #5d566b; }
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 0 40px; }
+.card { display: grid; grid-template-columns: 116px minmax(0, 1fr); grid-template-rows: auto auto 1fr; gap: 4px 20px; padding: 10px 0 18px; }
+.waffle-home #content .count { grid-row: 1 / 4; display: flex; align-items: end; padding: 10px 12px; min-height: 116px; background: #eb9a16; border: 6px solid #f7c52d; font: 700 32px/1 var(--head); }
+.waffle-home #content .card h3 { margin: 0; font-size: 21px; }
+.card .actions { display: flex; gap: 18px; align-self: end; }
+.waffle-home .card .actions a { font-weight: 700; text-decoration: underline; }
+.group summary { cursor: pointer; list-style: none; }
+.group summary::-webkit-details-marker { display: none; }
+.group summary::after { content: "Göster"; margin-left: auto; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+.group[open] summary::after { content: "Gizle"; }
+.rest, .log { margin: 18px 0 0; padding: 0; columns: 2; column-gap: 40px; }
+.log { columns: 1; margin-top: 0; }
+.rest li, .log li { list-style: none; display: flex; justify-content: space-between; gap: 16px; padding: 10px 0; border-bottom: 1px solid #ddd8e4; font-size: 16px; break-inside: avoid; }
+.rest span, .log span { color: #5d566b; }
+@media (max-width: 767px) {
+  html #header { flex-direction: row; justify-content: flex-start; min-height: 52px; padding: 0; }
+  html #branding { width: auto; }
+  html #site-name { margin: 0; }
+  html #user-tools { width: auto; margin: 0 0 0 auto; padding: 0 14px; gap: 12px; }
+  #user-tools .role { display: none; }
+  .waffle-home #content { padding: 28px 16px 48px; }
+  .rest { columns: 1; }
+  .card { grid-template-columns: 92px minmax(0, 1fr); }
+  .waffle-home #content .count { min-height: 92px; font-size: 25px; }
+}

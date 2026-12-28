@@ -33,7 +33,7 @@ HEADINGS = [
 # "% 30" ya da "30%". Önce ilki aranır: "Midterm 1 % 30" satırındaki 1 adettir, yüzde değil
 PERCENTS = (re.compile(r'%\s*(\d{1,3}(?:[.,]\d+)?)'), re.compile(r'(\d{1,3}(?:[.,]\d+)?)\s*%'))
 TOTAL = re.compile(r'^(total|toplam)\b', re.I)
-NUMBER = re.compile(r'^(?:LO|CLO|ÖÇ|DÖÇ|C|Ç)?\s?(\d{1,2})[.):]?$', re.I)
+NUMBER = re.compile(r'^(?:LO|CLO|ÖÇ|DÖÇ|Ö|C|Ç)?\s?(\d{1,2})[.):]?$', re.I)
 PO_HEADER = re.compile(r'^(?:PO|PÇ|PLO|P)\s?(\d{1,2})$', re.I)
 LEVEL_NOTE = re.compile(r'^(additive level|katkı düzeyi|katkı seviyesi)', re.I)
 

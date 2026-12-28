@@ -1,5 +1,6 @@
 """Ders planı ve syllabus okuma testleri. Örnek PDF'ler Bilgi Paketi sayfasının düzenindedir."""
 from pathlib import Path
+from unittest.mock import patch
 
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import SimpleTestCase
@@ -7,7 +8,7 @@ from django.urls import reverse
 
 from .course_plan import plan_from_database
 from .models import Assessment, Assessment_LO_Mapping, Course, LearningOutcome, LO_PO_Mapping, StudentGrade, User
-from .syllabus import SyllabusError, parse_syllabus
+from .syllabus import Syllabus, SyllabusError, parse_syllabus
 from .test_views import SeededTestCase
 
 TESTDATA = Path(__file__).parent / 'testdata'
@@ -42,6 +43,10 @@ class SyllabusParserTests(SimpleTestCase):
         weights = parse_syllabus(pdf('syllabus_en.pdf')).po_weights
         self.assertEqual({po: w for (lo, po), w in weights.items() if lo == 2}, {1: 2, 3: 5, 4: 4})
         self.assertEqual({po: w for (lo, po), w in weights.items() if lo == 3}, {6: 4, 7: 2, 10: 3})
+        # Türkçe sayfada satırlar C1 değil Ö1 diye başlar
+        weights = parse_syllabus(pdf('syllabus_cse220_tr.pdf')).po_weights
+        self.assertEqual({po for lo, po in weights if lo == 0}, {1, 2, 3, 4, 6, 10})
+        self.assertEqual({po for lo, po in weights if lo == 3}, {4, 6, 7, 10})
 
     def test_file_that_is_not_a_pdf(self):
         with self.assertRaises(SyllabusError):
@@ -98,6 +103,12 @@ class CoursePlanTests(SeededTestCase):
 
     def test_syllabus_of_another_course_is_flagged(self):
         self.assertContains(self.upload(self.course), 'CSE 311 kodu geçmiyor')
+
+    def test_missing_contribution_table_is_reported(self):
+        self.assertNotContains(self.upload(self.new, 'syllabus_cse220_tr.pdf'), 'katkı tablosu okunamadı')
+        partial = Syllabus(text='CSE 220', outcomes=['Web uygulaması geliştirir'], assessments=[('Proje', 100)])
+        with patch('outcomes.instructor_views.parse_syllabus', return_value=partial):
+            self.assertContains(self.upload(self.new), 'katkı tablosu okunamadı')
 
     def test_unreadable_file_gives_a_message(self):
         response = self.client.post(reverse('syllabus_import', args=[self.new.pk]),
