@@ -42,6 +42,10 @@ class SyllabusParserTests(SimpleTestCase):
         weights = parse_syllabus(pdf('syllabus_en.pdf')).po_weights
         self.assertEqual({po: w for (lo, po), w in weights.items() if lo == 2}, {1: 2, 3: 5, 4: 4})
         self.assertEqual({po: w for (lo, po), w in weights.items() if lo == 3}, {6: 4, 7: 2, 10: 3})
+        # Türkçe sayfada satırlar C1 değil Ö1 diye başlar
+        weights = parse_syllabus(pdf('syllabus_cse220_tr.pdf')).po_weights
+        self.assertEqual({po for lo, po in weights if lo == 0}, {1, 2, 3, 4, 6, 10})
+        self.assertEqual({po for lo, po in weights if lo == 3}, {4, 6, 7, 10})
 
     def test_file_that_is_not_a_pdf(self):
         with self.assertRaises(SyllabusError):
