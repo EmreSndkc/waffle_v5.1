@@ -5,7 +5,7 @@ from decimal import Decimal
 from django.db.models import Avg, Count, Q
 
 from .flow import student_flow
-from .models import CoursePOSummary, LO_PO_Mapping, ProgramOutcome, StudentGrade, StudentPOSnapshot
+from .models import Assessment, CoursePOSummary, LO_PO_Mapping, ProgramOutcome, StudentGrade, StudentPOSnapshot
 from .services import POCalculatorService
 from .summaries import PO_AVERAGES_KEY, cached
 
@@ -13,6 +13,8 @@ from .summaries import PO_AVERAGES_KEY, cached
 PASS_THRESHOLD = Decimal('60')
 # Bu kadar çıktıda eşiğin altında kalan öğrenci erken uyarı listesine girer
 RISK_LIMIT = 3
+# Sınıf ortalaması bundan az notla gösterilmez; yoksa bir arkadaşın notu tahmin edilebilir
+MIN_CLASS_SIZE = 5
 
 
 def department_po_averages():
@@ -103,6 +105,36 @@ def student_report(student):
         'low': [row for row in measured if row['score'] < PASS_THRESHOLD],
         'threshold': PASS_THRESHOLD,
     }
+
+
+def student_assessments(student, courses):
+    """{ders_id: [değerlendirme]}: her birinde öğrencinin notu (grade) ve sınıf ortalaması (class_average)."""
+    grades = {grade.assessment_id: grade for grade in StudentGrade.objects.filter(student=student)}
+    rows = defaultdict(list)
+    assessments = Assessment.objects.filter(course__in=courses).annotate(
+        average=Avg('grades__score'), graded=Count('grades'),
+    ).order_by('id')
+    for assessment in assessments:
+        assessment.grade = grades.get(assessment.pk)
+        assessment.class_average = assessment.average if assessment.graded >= MIN_CLASS_SIZE else None
+        rows[assessment.course_id].append(assessment)
+    return rows
+
+
+def student_course_detail(student, course):
+    """Ders planının öğrenciye görünen hâli: değerlendirmeler, kazanımlar ve program çıktılarına katkıları."""
+    scores = POCalculatorService.calculate_lo_scores(student)
+    assessments = student_assessments(student, [course])[course.pk]
+    shares = defaultdict(list)
+    outcomes = list(course.learning_outcomes.prefetch_related('assessment_mappings', 'po_mappings__program_outcome'))
+    for outcome in outcomes:
+        outcome.score = scores.get(outcome.pk)
+        outcome.feeds = sorted(outcome.po_mappings.all(), key=lambda mapping: mapping.program_outcome_id)
+        for mapping in outcome.assessment_mappings.all():
+            shares[mapping.assessment_id].append((outcome.code, mapping.weight * 100))
+    for assessment in assessments:
+        assessment.shares = shares[assessment.pk]
+    return {'course': course, 'assessments': assessments, 'outcomes': outcomes}
 
 
 def course_po_cells(courses):

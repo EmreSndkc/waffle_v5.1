@@ -1,0 +1,47 @@
+{% extends "admin/base_site.html" %}
+{% load waffle log %}
+{% block bodyclass %}{{ block.super }} waffle-home{% endblock %}
+{% block nav-breadcrumbs %}{% endblock %}
+{% block content_title %}<h1>Yönetim</h1>{% endblock %}
+{% block content %}
+{% admin_groups app_list as groups %}
+{% if perms.outcomes.add_course %}
+<section class="steps">
+  <h2>Yeni dönem nasıl açılır?</h2>
+  <ol>
+    {% if perms.outcomes.add_user %}<li><a href="{% url 'admin:outcomes_user_add' %}">Kişiyi ekle</a><p>Öğrenci ya da hoca hesabı aç, rolünü seç.</p></li>{% endif %}
+    <li><a href="{% url 'admin:outcomes_course_add' %}">Dersi aç</a><p>Kodu, dönemi ve hocasını seç.</p></li>
+    <li><a href="{% url 'admin:outcomes_enrollment_add' %}">Öğrenciyi kaydet</a><p>Öğrenciyi derse bağla. Gerisini hoca kendi sayfasından yapar.</p></li>
+  </ol>
+</section>
+{% endif %}
+{% for group in groups.main %}
+<section class="group">
+  <div class="group-head"><h2>{{ group.title }}</h2><p>{{ group.text }}</p></div>
+  <div class="cards">
+    {% for m in group.models %}
+    <div class="card">
+      <p class="count">{{ m.count }}</p>
+      <h3>{{ m.name|capfirst }}</h3>
+      <p>{{ m.note }}</p>
+      <p class="actions">{% if m.admin_url %}<a class="go" href="{{ m.admin_url }}">Listeyi aç</a>{% endif %}{% if m.add_url %}<a href="{{ m.add_url }}">Yeni ekle</a>{% endif %}</p>
+    </div>
+    {% endfor %}
+  </div>
+</section>
+{% endfor %}
+{% if groups.rest.models %}
+<details class="group"{% if not groups.main %} open{% endif %}>
+  <summary><h2>{{ groups.rest.title }}</h2><p>{{ groups.rest.text }}</p></summary>
+  <ul class="rest">{% for m in groups.rest.models %}<li><a href="{{ m.admin_url }}">{{ m.name|capfirst }}</a> <span>{{ m.count }}</span></li>{% endfor %}</ul>
+</details>
+{% endif %}
+{% get_admin_log 6 as admin_log for_user user %}
+{% if admin_log %}
+<section class="group">
+  <div class="group-head"><h2>Son yaptıklarınız</h2></div>
+  <ul class="log">{% for entry in admin_log %}<li>{% if entry.is_deletion or not entry.get_admin_url %}{{ entry.object_repr }}{% else %}<a href="{{ entry.get_admin_url }}">{{ entry.object_repr }}</a>{% endif %} <span>{% if entry.is_addition %}eklendi{% elif entry.is_change %}değiştirildi{% else %}silindi{% endif %}, {{ entry.action_time|date:"j F H:i" }}</span></li>{% endfor %}</ul>
+</section>
+{% endif %}
+{% endblock %}
+{% block sidebar %}{% endblock %}

@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% load waffle %}
+{% block title %}{{ course.code }}{% endblock %}
+{% block content %}
+<a class="back" href="{% url 'student_courses' %}">Derslerime dön</a>
+<div class="course-head {{ course|course_color }}">
+  <span class="course-code">{{ course.code }}</span>
+  <div><h1>{{ course.title }}</h1>
+  <p class="muted">{{ course.term }}{% if course.instructor %}, {{ course.instructor.get_full_name }}{% if course.instructor.email %}, <a href="mailto:{{ course.instructor.email }}">{{ course.instructor.email }}</a>{% endif %}{% endif %}</p></div>
+</div>
+<section class="block">
+  <h2>Sınavlar ve ödevler</h2>
+  {% if assessments %}
+  <div class="scroll"><table>
+    <thead><tr><th>Değerlendirme</th><th>Hangi kazanımı ölçüyor</th><th class="num">Notum</th><th class="num">Sınıf ortalaması</th></tr></thead>
+    <tbody>{% for a in assessments %}<tr>
+      <td><strong>{{ a.name }}</strong></td>
+      <td>{% for code, percent in a.shares %}<span class="nowrap">{{ code }} %{{ percent|grade }}{% if not forloop.last %},{% endif %}</span> {% empty %}<span class="muted">belirtilmemiş</span>{% endfor %}</td>
+      <td class="num">{% if a.grade %}<strong>{{ a.grade.score|grade }}</strong> <span class="muted">/ {{ a.max_score|grade }}</span>{% else %}<span class="muted">henüz girilmedi</span>{% endif %}</td>
+      <td class="num">{% if a.class_average is None %}<span class="muted">yok</span>{% else %}{{ a.class_average|floatformat:1 }}{% endif %}</td>
+    </tr>{% endfor %}</tbody>
+  </table></div>
+  {% else %}<p class="empty">Hoca bu dersin planını henüz girmedi.</p>{% endif %}
+</section>
+{% if outcomes %}
+<section class="block">
+  <h2>Bu ders size ne kazandırıyor?</h2>
+  <p class="muted">Kazanım puanınız sınav ve ödev notlarınızdan hesaplanır, sonra ağırlığı kadar program çıktısına katılır. Ağırlık 1 ile 5 arasındadır.</p>
+  <div class="scroll"><table>
+    <thead><tr><th>Kazanım</th><th>Beslediği program çıktısı</th><th class="num">Puanım</th></tr></thead>
+    <tbody>{% for lo in outcomes %}<tr>
+      <td><strong>{{ lo.code }}</strong> {{ lo.description }}</td>
+      <td>{% for m in lo.feeds %}<span class="feed w{{ m.weight }}" title="{{ m.program_outcome.title }}">{{ m.program_outcome.code }}<small> ağırlık {{ m.weight }}</small></span>{% empty %}<span class="muted">yok</span>{% endfor %}</td>
+      <td class="num">{% if lo.score is None %}<span class="muted">not yok</span>{% else %}<strong{% if lo.score|is_low %} class="below"{% endif %}>{{ lo.score|floatformat:1 }}</strong>{% endif %}</td>
+    </tr>{% endfor %}</tbody>
+  </table></div>
+</section>
+{% endif %}
+{% endblock %}
